@@ -398,6 +398,24 @@ $('goalF').addEventListener('submit', e => {
   queue({ op: 'upsert', t: 'settings', row: { user_id: user.id, goal_kcal: g.kcal, goal_protein: g.protein, goal_carbs: g.carbs, goal_fat: g.fat }, conflict: 'user_id' });
   toast('انحفظت الأهداف ✓');
 });
+$('pwF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('pwErr'), btn = e.submitter || $('pwF').querySelector('button');
+  err.style.color = ''; err.textContent = '';
+  const oldP = $('pwOld').value, p1 = $('pwNew').value, p2 = $('pwNew2').value;
+  if (p1.length < 8) { err.textContent = 'كلمة المرور الجديدة لازم 8 أحرف أو أكثر'; return; }
+  if (p1 !== p2) { err.textContent = 'الجديدة وتأكيدها مو نفس الشي'; return; }
+  if (p1 === oldP) { err.textContent = 'الجديدة نفس الحالية'; return; }
+  btn.disabled = true;
+  try {
+    const chk = await sb.auth.signInWithPassword({ email: user.email, password: oldP });
+    if (chk.error) { err.textContent = /invalid/i.test(chk.error.message) ? 'كلمة المرور الحالية غلط' : 'ما قدرت أتحقق: ' + chk.error.message; return; }
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) { err.textContent = /weak|short|least/i.test(error.message) ? 'كلمة المرور ضعيفة، جرب وحدة أقوى' : 'ما تغيرت: ' + error.message; return; }
+    $('pwF').reset(); err.style.color = 'var(--ok)'; err.textContent = 'تغيرت كلمة المرور ✓'; toast('تغيرت كلمة المرور ✓');
+  } catch { err.textContent = 'تأكد من النت وجرب مرة ثانية'; }
+  finally { btn.disabled = false; }
+});
 $('outB').addEventListener('click', async () => {
   if (!confirm(outbox.length ? 'فيه بيانات ما انحفظت للحين. تطلع؟' : 'تسجيل خروج؟')) return;
   await sb.auth.signOut(); location.reload();

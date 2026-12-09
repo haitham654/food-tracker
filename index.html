@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -126,6 +126,16 @@
           <button class="btn">حفظ الأهداف</button>
         </form>
       </div>
+      <div class="card">
+        <div class="card-h"><h2>تغيير كلمة المرور</h2></div>
+        <form id="pwF" class="stack">
+          <input type="password" id="pwOld" placeholder="كلمة المرور الحالية" autocomplete="current-password" dir="ltr" required>
+          <input type="password" id="pwNew" placeholder="كلمة المرور الجديدة (8 أحرف أو أكثر)" autocomplete="new-password" dir="ltr" minlength="8" required>
+          <input type="password" id="pwNew2" placeholder="أعد كتابة الجديدة" autocomplete="new-password" dir="ltr" minlength="8" required>
+          <button class="btn">تغيير كلمة المرور</button>
+          <div class="err" id="pwErr"></div>
+        </form>
+      </div>
       <div class="card menu-list">
         <button id="expB"><span>⬇️</span>تنزيل نسخة احتياطية</button>
         <button id="outB" class="danger"><span>↩︎</span>تسجيل خروج</button>
@@ -182,6 +192,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
