@@ -1,0 +1,48 @@
+-- شغّل هذا الملف مرة وحدة في Supabase → SQL Editor → New query → Run
+
+create table if not exists public.food_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id),
+  day date not null,
+  name text not null check (char_length(name) between 1 and 120),
+  kcal integer not null default 0 check (kcal between 0 and 9999),
+  protein numeric(6,1) not null default 0 check (protein between 0 and 999),
+  created_at timestamptz not null default now()
+);
+create index if not exists food_entries_user_day on public.food_entries (user_id, day);
+
+create table if not exists public.weights (
+  user_id uuid not null default auth.uid() references auth.users(id),
+  day date not null,
+  kg numeric(5,1) not null check (kg between 30 and 300),
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+create table if not exists public.quick_meals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id),
+  name text not null check (char_length(name) between 1 and 120),
+  kcal integer not null default 0 check (kcal between 0 and 9999),
+  protein numeric(6,1) not null default 0 check (protein between 0 and 999),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.settings (
+  user_id uuid primary key default auth.uid() references auth.users(id),
+  goal_kcal integer not null default 2000 check (goal_kcal between 800 and 6000),
+  goal_protein integer not null default 150 check (goal_protein between 20 and 400)
+);
+
+-- كل مستخدم يشوف ويعدل بياناته هو بس
+do $$
+declare t text;
+begin
+  foreach t in array array['food_entries','weights','quick_meals','settings'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists own_rows on public.%I', t);
+    execute format('create policy own_rows on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;
