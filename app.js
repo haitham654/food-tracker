@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=5';
+import * as P from './plan.js?v=6';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -484,6 +484,45 @@ function startTimer(sec) {
   tId = setInterval(() => { left--; upd(); if (left <= 0) { clearInterval(tId); t.classList.remove('go'); t.classList.add('done'); $('tLab').textContent = 'يلا الجولة الجاية 💪'; navigator.vibrate?.(300); } }, 1000);
 }
 $('tStop').addEventListener('click', () => { clearInterval(tId); $('timer').classList.remove('go', 'done'); $('tNum').textContent = '0:00'; $('tLab').textContent = 'مؤقت الراحة يبدأ لما تشيك جولة'; });
+
+// ---------- المدرب ----------
+let chatLog = LS('ft-chat', []), chatBusy = false;
+const CHIPS = ['كم باقي لي اليوم؟', 'وش أتعشى؟', 'تغديت رز 150 جم ودجاج 150 جم', 'وزني الصبح ', 'شربت 6 علب ماي', 'صدر اليوم: دامبل مائل 22.5 × 8، 8، 7'];
+function renderChat() {
+  const box = $('msgs');
+  box.innerHTML = chatLog.length ? chatLog.map(m => `<div class="bub ${m.role === 'user' ? 'me' : 'ai'}${m.err ? ' err' : ''}">${esc(m.text)}</div>`).join('')
+    : '<div class="hello"><b>🤖</b>أنا مدربك. قول لي وش أكلت أو وزنك أو تمرينك وأسجله لك وأقولك كم باقي، أو اسألني أي شي عن خطتك.</div>';
+  if (chatBusy) box.insertAdjacentHTML('beforeend', '<div class="bub ai typing">يكتب</div>');
+  $('chips').innerHTML = CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function openChat() { $('chat').hidden = false; document.body.style.overflow = 'hidden'; renderChat(); setTimeout(() => $('chatIn').focus(), 100); }
+$('fab').addEventListener('click', openChat);
+$('chat').querySelector('[data-close]').addEventListener('click', () => { $('chat').hidden = true; document.body.style.overflow = ''; });
+$('chatClear').addEventListener('click', () => { if (confirm('تبدأ محادثة جديدة؟ (اللي سجلته يبقى محفوظ)')) { chatLog = []; SS('ft-chat', chatLog); renderChat(); } });
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('chatIn').value = b.textContent; $('chatIn').focus(); });
+$('chatIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; });
+$('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('chatF').requestSubmit(); } });
+$('chatF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('chatIn').value.trim(); if (!text || chatBusy) return;
+  if (!navigator.onLine) { toast('ما فيه نت'); return; }
+  const history = chatLog.filter(m => !m.err).slice(-16).map(m => ({ role: m.role, text: m.text }));
+  chatLog.push({ role: 'user', text }); $('chatIn').value = ''; $('chatIn').style.height = 'auto';
+  chatBusy = true; renderChat(); $('chatF').querySelector('.send').disabled = true;
+  try {
+    await flush();
+    const { data, error } = await sb.functions.invoke('coach', { body: { message: text, history, now: today() } });
+    if (error) throw error;
+    chatLog.push({ role: 'assistant', text: data?.reply || 'تم ✓' });
+    if (data?.changed) { try { await load(); } catch { } render(); }
+  } catch (err) {
+    console.warn(err);
+    chatLog.push({ role: 'assistant', text: 'ما قدرت أوصل للمدرب، جرب مرة ثانية.', err: true });
+  }
+  chatLog = chatLog.slice(-60); SS('ft-chat', chatLog);
+  chatBusy = false; $('chatF').querySelector('.send').disabled = false; renderChat();
+});
 
 // ---------- الخطة ----------
 function renderPlan() {
