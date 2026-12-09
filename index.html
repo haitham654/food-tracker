@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>عداد أكلي</title>
 <meta name="theme-color" content="#1736ff">
 <meta name="robots" content="noindex">
@@ -10,107 +10,34 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#090d24);--ink:light-dark(#0c0f1f,#eef0ff);--mute:light-dark(#4b5170,#a9b0d6);--co:#1736ff;--co2:light-dark(#e3e8ff,#1a2156);--or:#ff5a1f;--ok:#12a150;--line:light-dark(#dfe3f5,#232a5c);--card:light-dark(#ffffff,#10163a)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-h1,h2,h3,.num{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:1.15;margin:0}
-h2{font-size:19px;margin-bottom:10px}
-button,input{font:inherit;color:inherit}
-.wrap{max-width:560px;margin-inline:auto;padding:0 14px}
-header{background:var(--co);color:#fff;padding:14px 0 70px;padding-top:max(14px,env(safe-area-inset-top))}
-header .wrap{display:flex;align-items:center;gap:10px}
-header h1{font-size:20px;flex:1}
-.ib{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:12px;min-width:42px;height:42px;cursor:pointer;font-size:18px;display:grid;place-items:center;padding:0 10px}
-.datebar{display:flex;align-items:center;gap:8px;margin-top:12px}
-.datebar b{flex:1;text-align:center;font-family:"Readex Pro";font-size:17px}
-.sync{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap}
-.sync.pend{background:var(--or)}
-main{margin-top:-56px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 18px rgba(12,20,80,.06)}
-.ring{position:relative;aspect-ratio:1/1;max-width:220px;margin-inline:auto}
-.ring svg{width:100%;height:100%;display:block}
-.ring .read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring .read b{font:700 44px/1 "Readex Pro",sans-serif;font-variant-numeric:tabular-nums}
-.ring .read span{font-size:14px;color:var(--mute)}
-.ring.over .read b{color:var(--or)}
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}
-.trio div{background:var(--co2);border-radius:12px;padding:8px 4px}
-.trio b{display:block;font:700 19px "Readex Pro";font-variant-numeric:tabular-nums}
-.trio small{color:var(--mute);font-size:12px}
-.bar{height:12px;border-radius:99px;background:var(--co2);overflow:hidden;margin:6px 0 4px}
-.bar i{display:block;height:100%;width:0;background:var(--or);border-radius:99px;transition:width .5s}
-.bar i.done{background:var(--ok)}
-.row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
-.mute{color:var(--mute);font-size:14px}
-.qa{display:flex;flex-wrap:wrap;gap:8px}
-.qa button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:6px 12px;cursor:pointer;text-align:start;line-height:1.3;font-weight:600;font-size:14px;position:relative}
-.qa button small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.qa button:active{border-color:var(--co);transform:scale(.97)}
-.qa button.mine{border-style:dashed;border-color:var(--co)}
-.qa .rm{position:absolute;top:-8px;inset-inline-start:-8px;background:var(--or);color:#fff;border-radius:99px;width:22px;height:22px;font-size:14px;line-height:22px;text-align:center;display:none}
-.qa.edit .rm{display:block}
-form.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-form.add .full{grid-column:1/-1}
-input[type=text],input[type=number],input[type=email],input[type=password]{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;min-height:48px}
-input:focus{outline:2px solid var(--co);border-color:transparent}
-.btn{min-height:48px;border:0;border-radius:12px;background:var(--co);color:#fff;font-weight:600;cursor:pointer;padding:0 16px}
-.btn.ghost{background:var(--co2);color:var(--ink)}
-.btn.or{background:var(--or)}
-label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-ul.log{list-style:none;margin:0;padding:0}
-ul.log li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
-ul.log li:last-child{border-bottom:0}
-ul.log .tm{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
-ul.log .v{font-size:13px;color:var(--mute);white-space:nowrap}
-ul.log .v b{color:var(--ink)}
-ul.log .x{border:0;background:var(--co2);border-radius:10px;width:34px;height:34px;cursor:pointer}
-ul.log .pend{color:var(--or)}
-.hist{display:flex;gap:6px;align-items:flex-end;height:120px;margin-top:8px}
-.hist button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
-.hist i{display:block;width:100%;max-width:34px;background:var(--co);border-radius:6px 6px 0 0;min-height:2px}
-.hist i.ov{background:var(--or)}
-.hist button.sel span:last-child{color:var(--co);font-weight:700}
-.wrow{display:flex;gap:8px}
-.wrow input{flex:1}
-.spark{width:100%;height:70px;display:block;margin-top:10px}
-.back{display:none;background:var(--or);color:#fff;text-align:center;border-radius:12px;padding:8px;margin-bottom:12px;cursor:pointer;border:0;width:100%;font-weight:600}
-.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 30px}
-#auth,#setup{max-width:420px;margin:60px auto;padding:0 14px}
-#auth form,#setup form{display:grid;gap:10px}
-.err{color:var(--or);font-size:14px;min-height:20px}
-dialog{border:0;border-radius:18px;padding:18px;background:var(--card);color:var(--ink);width:min(420px,92vw)}
-dialog::backdrop{background:rgba(5,8,30,.55)}
-dialog form{display:grid;gap:10px}
-.toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:fit-content;max-width:90vw;background:#0c0f1f;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
-.toast.on{opacity:1}
-[hidden]{display:none!important}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
-<div id="loading" style="text-align:center;margin-top:30vh" class="mute">جاري التحميل…</div>
+<div id="loading" class="center-screen"><div class="spinner"></div></div>
 
-<section id="setup" hidden>
-  <div class="card">
-    <h2>ربط قاعدة البيانات</h2>
-    <p class="mute">الصق رابط مشروع Supabase والمفتاح (publishable أو anon). تحصلها من Project Settings ← API.</p>
-    <form id="setupF">
+<section id="setup" class="center-screen" hidden>
+  <div class="auth-card">
+    <h1>ربط قاعدة البيانات</h1>
+    <p class="mute">الصق رابط مشروع Supabase والمفتاح العام.</p>
+    <form id="setupF" class="stack">
       <input type="text" id="sUrl" placeholder="https://xxxx.supabase.co" dir="ltr" required>
-      <input type="text" id="sKey" placeholder="sb_publishable_... أو eyJ..." dir="ltr" required>
+      <input type="text" id="sKey" placeholder="sb_publishable_..." dir="ltr" required>
       <button class="btn">حفظ</button>
     </form>
   </div>
 </section>
 
-<section id="auth" hidden>
-  <div class="card">
-    <h2>تسجيل الدخول</h2>
-    <p class="mute">بياناتك محفوظة في السحابة ومحمية بحسابك.</p>
-    <form id="authF">
+<section id="auth" class="center-screen" hidden>
+  <div class="auth-card">
+    <div class="logo"><img src="icon.svg" alt=""></div>
+    <h1>عداد أكلي</h1>
+    <p class="mute">سجّل دخولك، بياناتك محفوظة في السحابة.</p>
+    <form id="authF" class="stack">
       <input type="email" id="aEmail" placeholder="الإيميل" dir="ltr" autocomplete="username" required>
       <input type="password" id="aPass" placeholder="كلمة المرور" dir="ltr" autocomplete="current-password" required>
       <button class="btn">دخول</button>
@@ -120,93 +47,141 @@ dialog form{display:grid;gap:10px}
 </section>
 
 <div id="app" hidden>
-<header>
-  <div class="wrap">
-    <h1>عداد أكلي</h1>
-    <span class="sync" id="sync">محفوظ ✓</span>
-    <button class="ib" id="menuB" aria-label="الإعدادات">⚙︎</button>
-  </div>
-  <div class="wrap datebar">
-    <button class="ib" id="prevD" aria-label="اليوم السابق">›</button>
-    <b id="dateL"></b>
-    <button class="ib" id="nextD" aria-label="اليوم التالي">‹</button>
-  </div>
-</header>
+  <header class="topbar">
+    <button class="icon-btn" id="prevD" aria-label="اليوم السابق"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="date-title" id="dateL"></button>
+    <button class="icon-btn" id="nextD" aria-label="اليوم التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span class="sync" id="sync" title=""></span>
+  </header>
 
-<main class="wrap">
-  <button class="back" id="backT">ترجع لليوم ←</button>
+  <main>
+    <!-- اليوميات -->
+    <section class="page" id="pg-diary">
+      <div class="card summary">
+        <div class="card-h"><h2>السعرات</h2><span class="mute sm">الباقي = الهدف − الأكل</span></div>
+        <div class="sum-row">
+          <div class="ring big" id="kRing"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" id="kArc" cx="60" cy="60" r="52"/></svg>
+            <div class="ring-in"><b id="kLeft">0</b><span id="kLeftL">باقي</span></div></div>
+          <ul class="legend">
+            <li><i class="ic goal"></i><div><span>الهدف</span><b id="kGoal">0</b></div></li>
+            <li><i class="ic food"></i><div><span>الأكل</span><b id="kEat">0</b></div></li>
+            <li><i class="ic left"></i><div><span>الباقي</span><b id="kRem">0</b></div></li>
+          </ul>
+        </div>
+        <div class="macros" id="macros"></div>
+      </div>
 
-  <section class="card">
-    <div class="ring" id="ring"><svg viewBox="0 0 200 200" id="rsvg"></svg><div class="read"><b id="left">0</b><span id="leftL">سعرة باقية</span></div></div>
-    <div class="trio">
-      <div><b id="eat">0</b><small>أكلت</small></div>
-      <div><b id="goalK">2,000</b><small>الهدف</small></div>
-      <div><b id="cnt">0</b><small>وجبات</small></div>
-    </div>
-    <div style="margin-top:14px">
-      <div class="row"><span>البروتين</span><b><span id="pEat">0</span> / <span id="goalP">150</span> جم</b></div>
-      <div class="bar"><i id="pBar"></i></div>
-      <div class="mute" id="pMsg"></div>
-    </div>
-  </section>
+      <div id="meals"></div>
 
-  <section class="card">
-    <div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0">⚖️ وزن الصباح</h2><span class="mute" id="wDelta"></span></div>
-    <form class="wrow" id="wF">
-      <input type="number" id="wIn" inputmode="decimal" step="0.1" min="30" max="300" placeholder="الوزن كجم" aria-label="الوزن">
-      <button class="btn">حفظ</button>
-    </form>
-    <svg class="spark" id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
-    <div class="mute" id="wInfo"></div>
-  </section>
+      <div class="card totals" id="dayTotals"></div>
+    </section>
 
-  <section class="card">
-    <div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0">إضافة سريعة</h2><button class="btn ghost" id="editQ" style="min-height:34px;font-size:13px">تعديل</button></div>
-    <div class="qa" id="qa"></div>
-  </section>
+    <!-- الوزن -->
+    <section class="page" id="pg-weight" hidden>
+      <div class="card">
+        <div class="card-h"><h2>الوزن</h2><span class="chip" id="wDelta"></span></div>
+        <div class="w-now"><b id="wNow">—</b><span>كجم</span></div>
+        <div class="mute sm center" id="wSub"></div>
+        <form class="w-form" id="wF">
+          <input type="number" id="wIn" inputmode="decimal" step="0.1" min="30" max="300" placeholder="وزن اليوم (كجم)" aria-label="الوزن">
+          <button class="btn">حفظ</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>آخر 30 يوم</h2></div>
+        <svg class="wchart" id="wChart" viewBox="0 0 320 160"></svg>
+      </div>
+      <div class="card list-card">
+        <div class="card-h"><h2>السجل</h2></div>
+        <ul class="rows" id="wList"></ul>
+      </div>
+    </section>
 
-  <section class="card">
-    <h2>أكل ثاني</h2>
-    <form class="add" id="addF">
-      <input type="text" class="full" id="fName" placeholder="وش أكلت؟" maxlength="120" required>
-      <input type="number" id="fKcal" inputmode="numeric" min="0" max="9999" placeholder="سعرات" required>
-      <input type="number" id="fPro" inputmode="decimal" min="0" max="999" step="0.1" placeholder="بروتين جم">
-      <label class="chk full"><input type="checkbox" id="fSave"> احفظه كزر سريع</label>
-      <button class="btn full">أضف</button>
-    </form>
-  </section>
+    <!-- التقدم -->
+    <section class="page" id="pg-progress" hidden>
+      <div class="stats3">
+        <div class="card stat"><b id="stAvgK">—</b><span>متوسط السعرات (7 أيام)</span></div>
+        <div class="card stat"><b id="stAvgP">—</b><span>متوسط البروتين</span></div>
+        <div class="card stat"><b id="stStreak">0</b><span>أيام متتالية تسجيل</span></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>السعرات آخر 7 أيام</h2><span class="mute sm" id="goalLineL"></span></div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>البروتين آخر 7 أيام</h2></div>
+        <div class="bars pro" id="pbars"></div>
+      </div>
+    </section>
 
-  <section class="card">
-    <h2 id="logH">أكل اليوم</h2>
-    <ul class="log" id="log"></ul>
-  </section>
+    <!-- المزيد -->
+    <section class="page" id="pg-more" hidden>
+      <div class="card">
+        <div class="card-h"><h2>أهدافي اليومية</h2></div>
+        <form id="goalF" class="goals">
+          <label><span>السعرات</span><input type="number" id="gK" min="800" max="6000" required></label>
+          <label><span>البروتين (جم)</span><input type="number" id="gP" min="20" max="400" required></label>
+          <label><span>الكارب (جم)</span><input type="number" id="gC" min="0" max="1000" required></label>
+          <label><span>الدهون (جم)</span><input type="number" id="gF" min="0" max="400" required></label>
+          <button class="btn">حفظ الأهداف</button>
+        </form>
+      </div>
+      <div class="card menu-list">
+        <button id="expB"><span>⬇️</span>تنزيل نسخة احتياطية</button>
+        <button id="outB" class="danger"><span>↩︎</span>تسجيل خروج</button>
+      </div>
+      <p class="mute sm center" id="who"></p>
+    </section>
+  </main>
 
-  <section class="card">
-    <h2>آخر 7 أيام</h2>
-    <div class="mute" id="avg"></div>
-    <div class="hist" id="hist"></div>
-  </section>
-
-  <div class="foot">
-    <button class="btn ghost" id="expB">⬇️ تنزيل نسخة احتياطية</button>
-  </div>
-</main>
+  <nav class="tabbar">
+    <button data-tab="diary" class="on"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 8h6M9 12h6"/></svg>اليوميات</button>
+    <button data-tab="weight"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 016 0M12 10l1.5-2"/></svg>الوزن</button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>التقدم</button>
+    <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>حسابي</button>
+  </nav>
 </div>
 
-<dialog id="menu">
-  <form method="dialog" id="goalF">
-    <h2>الأهداف</h2>
-    <label>السعرات باليوم<input type="number" id="gK" min="800" max="6000" required></label>
-    <label>البروتين باليوم (جم)<input type="number" id="gP" min="20" max="400" required></label>
-    <button class="btn" value="save">حفظ</button>
-    <button class="btn ghost" value="cancel" formnovalidate>إغلاق</button>
-    <hr style="border:0;border-top:1px solid var(--line);width:100%">
-    <div class="mute" id="who"></div>
-    <button class="btn or" value="out" formnovalidate>تسجيل خروج</button>
-  </form>
-</dialog>
+<!-- إضافة أكل -->
+<div class="sheet" id="addSheet" hidden>
+  <div class="sheet-bar">
+    <button class="icon-btn" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="addTitle">إضافة أكل</h2>
+    <span style="width:40px"></span>
+  </div>
+  <div class="seg" id="seg"><button data-s="list" class="on">الأكلات</button><button data-s="new">أكل جديد</button></div>
+  <div class="sheet-body" id="sList">
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="q" placeholder="دوّر على أكل"></div>
+    <ul class="rows food-list" id="foodList"></ul>
+  </div>
+  <div class="sheet-body" id="sNew" hidden>
+    <form id="newF" class="newf">
+      <label class="full"><span>اسم الأكل</span><input type="text" id="nName" maxlength="120" required></label>
+      <label><span>السعرات</span><input type="number" id="nK" inputmode="numeric" min="0" max="9999" required></label>
+      <label><span>بروتين (جم)</span><input type="number" id="nP" inputmode="decimal" min="0" max="999" step="0.1"></label>
+      <label><span>كارب (جم)</span><input type="number" id="nC" inputmode="decimal" min="0" max="999" step="0.1"></label>
+      <label><span>دهون (جم)</span><input type="number" id="nF" inputmode="decimal" min="0" max="999" step="0.1"></label>
+      <label class="chk full"><input type="checkbox" id="nSave" checked> احفظه في قائمة أكلاتي</label>
+      <button class="btn full">أضف</button>
+    </form>
+  </div>
+</div>
+
+<!-- تفاصيل الأكل -->
+<div class="modal" id="detail" hidden>
+  <div class="modal-card">
+    <h3 id="dName"></h3>
+    <div class="d-k"><b id="dK">0</b> سعرة</div>
+    <div class="d-macros" id="dMac"></div>
+    <div class="servings" id="servRow">
+      <span>الكمية</span>
+      <div class="stepper"><button type="button" id="sMinus">−</button><b id="sVal">1</b><button type="button" id="sPlus">+</button></div>
+    </div>
+    <div class="modal-actions" id="dActs"></div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

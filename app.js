@@ -11,285 +11,397 @@ const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.ge
 const today = () => dkey(new Date());
 const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const shift = (k, days) => { const d = parse(k); d.setDate(d.getDate() + days); return dkey(d); };
-const hm = t => { const d = new Date(t); return d.getHours() + ':' + pad(d.getMinutes()); };
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+const r1 = v => Math.round((+v || 0) * 10) / 10;
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const DAYS_S = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const MEALS = [['b', 'الفطور', '🍳'], ['l', 'الغداء', '🍛'], ['d', 'العشاء', '🥗'], ['s', 'سناك', '🍌']];
+const MEAL_NAME = Object.fromEntries(MEALS.map(m => [m[0], m[1]]));
+const mealOf = e => e.meal || (() => { const h = new Date(e.created_at).getHours(); return h < 11 ? 'b' : h < 17 ? 'l' : 'd'; })();
 
 let toastT;
-const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2000); };
 
-// وجبات الخطة
+// وجبات الخطة: [الاسم، سعرات، بروتين، كارب، دهون، الوجبة المقترحة]
 const PLAN = [
-  ['فطور البيض', 360, 31], ['شيكر الشوفان', 450, 33], ['غدا رز + دجاج', 470, 50], ['غدا المطعم المصري', 700, 50],
-  ['3 تمرات + قهوة', 80, 1], ['سطلة الدجاج', 520, 50], ['مقلاة الكوسا', 500, 47], ['بول التونة', 480, 33],
-  ['خضار + دجاج', 480, 47], ['زبادي يوناني 150 جم', 90, 15], ['سكوب بروتين', 120, 24], ['فشار البيت 30 جم', 110, 3],
-  ['بيضة كاملة', 70, 6], ['صدر دجاج 100 جم مطبوخ', 165, 31], ['رز مطبوخ 100 جم', 130, 3], ['بطاطس 100 جم', 85, 2],
-  ['موزة', 105, 1], ['ملعقة زيت', 120, 0], ['بيبسي دايت', 0, 0], ['الوجبة الحرة', 900, 35]
-];
+  ['فطور البيض (3 بيض + بياض + بطاطس + كوسا)', 360, 31, 13, 18, 'b'],
+  ['شيكر الشوفان (شوفان + موزة + سكوب + شيا)', 450, 33, 68, 7, 's'],
+  ['غدا رز 150 + دجاج 150 + سلطة', 470, 50, 45, 8, 'l'],
+  ['غدا المطعم المصري', 700, 50, 60, 26, 'l'],
+  ['3 تمرات + قهوة', 80, 1, 20, 0, 's'],
+  ['سطلة الدجاج', 520, 50, 35, 20, 'd'],
+  ['مقلاة الكوسا', 500, 47, 30, 20, 'd'],
+  ['بول التونة', 480, 33, 45, 17, 'd'],
+  ['خضار + دجاج', 480, 47, 35, 16, 'd'],
+  ['زبادي يوناني 150 جم', 90, 15, 6, 1, 's'],
+  ['سكوب بروتين', 120, 24, 3, 1.5, 's'],
+  ['فشار البيت 30 جم', 110, 3, 22, 1, 's'],
+  ['بيضة كاملة', 70, 6, 0.5, 5, 'b'],
+  ['صدر دجاج 100 جم مطبوخ', 165, 31, 0, 3.6, 'l'],
+  ['رز مطبوخ 100 جم', 130, 3, 28, 0.3, 'l'],
+  ['بطاطس 100 جم', 85, 2, 19, 0, 'l'],
+  ['موزة', 105, 1, 27, 0, 's'],
+  ['ملعقة زيت', 120, 0, 0, 14, 'd'],
+  ['بيبسي دايت', 0, 0, 0, 0, 's'],
+  ['الوجبة الحرة', 900, 35, 100, 38, 'd']
+].map(([name, kcal, protein, carbs, fat, meal], i) => ({ id: 'p' + i, name, kcal, protein, carbs, fat, meal, plan: true }));
 
-// ---------- إعداد الاتصال ----------
+// ---------- الاتصال ----------
 let url = SUPABASE_URL, key = SUPABASE_KEY;
 if (!url || !key) { const c = LS('ft-config', null); if (c) { url = c.url; key = c.key; } }
 if (!url || !key) {
   show('setup');
-  $('setupF').addEventListener('submit', e => {
-    e.preventDefault();
-    SS('ft-config', { url: $('sUrl').value.trim().replace(/\/+$/, ''), key: $('sKey').value.trim() });
-    location.reload();
-  });
+  $('setupF').addEventListener('submit', e => { e.preventDefault(); SS('ft-config', { url: $('sUrl').value.trim().replace(/\/+$/, ''), key: $('sKey').value.trim() }); location.reload(); });
   throw new Error('no config');
 }
 const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
 
 // ---------- الحالة ----------
-let user = null;
-let sel = today();
-const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: { kcal: 2000, protein: 150 } });
+let user = null, sel = today(), tab = 'diary';
+const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: {} });
+cache.goals = { kcal: 2000, protein: 150, carbs: 200, fat: 65, ...cache.goals };
 let outbox = LS('ft-outbox', []);
 let syncing = false, lastErr = null;
 const persist = () => { SS('ft-cache', cache); SS('ft-outbox', outbox); };
-const goals = () => cache.goals;
+const G = () => cache.goals;
+const norm = r => ({ ...r, protein: +r.protein || 0, carbs: +r.carbs || 0, fat: +r.fat || 0, kcal: +r.kcal || 0 });
 
-// ---------- المزامنة: كل تعديل يدخل طابور ويتحفظ محلياً لين يوصل السيرفر ----------
+// ---------- المزامنة ----------
 const queue = op => { outbox.push(op); persist(); renderSync(); flush(); };
-
 async function runOp(op) {
   let r;
   if (op.op === 'upsert') r = await sb.from(op.t).upsert(op.row, op.conflict ? { onConflict: op.conflict } : undefined);
-  else if (op.op === 'delete') r = await sb.from(op.t).delete().match(op.match);
+  else r = await sb.from(op.t).delete().match(op.match);
   if (r.error) throw r.error;
 }
-
 async function flush() {
   if (syncing || !user || !outbox.length) { renderSync(); return; }
   syncing = true; renderSync();
-  try {
-    while (outbox.length) {
-      await runOp(outbox[0]);
-      outbox.shift(); persist();
-    }
-    lastErr = null;
-  } catch (e) {
-    lastErr = e; console.warn('sync', e);
-  }
-  syncing = false; renderSync();
+  try { while (outbox.length) { await runOp(outbox[0]); outbox.shift(); persist(); } lastErr = null; }
+  catch (e) { lastErr = e; console.warn('sync', e); }
+  syncing = false; renderSync(); if (!outbox.length) renderDiary();
 }
-
 function renderSync() {
   const s = $('sync');
-  if (!outbox.length) { s.textContent = 'محفوظ ✓'; s.classList.remove('pend'); s.title = 'كل شي محفوظ في قاعدة البيانات'; }
-  else { s.textContent = syncing ? 'يحفظ…' : `بانتظار الحفظ (${outbox.length})`; s.classList.add('pend'); s.title = lastErr ? String(lastErr.message || lastErr) : ''; }
+  s.classList.toggle('pend', !!outbox.length);
+  s.title = outbox.length ? `بانتظار الحفظ (${outbox.length})` + (lastErr ? ': ' + (lastErr.message || lastErr) : '') : 'كل شي محفوظ';
 }
-
-// إعادة تطبيق التعديلات اللي ما وصلت السيرفر بعد فوق بيانات السيرفر
 function reapplyOutbox() {
   for (const op of outbox) {
     if (op.t === 'food_entries') {
       if (op.op === 'upsert') { const r = op.row; const a = cache.entries[r.day] ||= []; if (!a.some(x => x.id === r.id)) a.push(r); }
       else for (const d in cache.entries) cache.entries[d] = cache.entries[d].filter(x => x.id !== op.match.id);
-    } else if (op.t === 'weights' && op.op === 'upsert') cache.weights[op.row.day] = +op.row.kg;
-    else if (op.t === 'quick_meals') {
+    } else if (op.t === 'weights') {
+      if (op.op === 'upsert') cache.weights[op.row.day] = +op.row.kg; else delete cache.weights[op.match.day];
+    } else if (op.t === 'quick_meals') {
       if (op.op === 'upsert') { if (!cache.quicks.some(x => x.id === op.row.id)) cache.quicks.push(op.row); }
       else cache.quicks = cache.quicks.filter(x => x.id !== op.match.id);
-    } else if (op.t === 'settings') cache.goals = { kcal: op.row.goal_kcal, protein: op.row.goal_protein };
+    } else if (op.t === 'settings') cache.goals = { kcal: op.row.goal_kcal, protein: op.row.goal_protein, carbs: op.row.goal_carbs, fat: op.row.goal_fat };
   }
 }
-
-async function load(from) {
-  from ||= shift(today(), -45);
+async function load() {
+  const from = shift(today(), -45);
   const [e, w, q, s] = await Promise.all([
-    sb.from('food_entries').select('id,day,name,kcal,protein,created_at').gte('day', from).order('created_at'),
-    sb.from('weights').select('day,kg').gte('day', shift(today(), -120)).order('day'),
-    sb.from('quick_meals').select('id,name,kcal,protein,created_at').order('created_at'),
-    sb.from('settings').select('goal_kcal,goal_protein').maybeSingle()
+    sb.from('food_entries').select('*').gte('day', from).order('created_at'),
+    sb.from('weights').select('day,kg').gte('day', shift(today(), -180)).order('day'),
+    sb.from('quick_meals').select('*').order('created_at'),
+    sb.from('settings').select('*').maybeSingle()
   ]);
   const err = e.error || w.error || q.error || s.error;
   if (err) throw err;
   for (const d in cache.entries) if (d >= from) delete cache.entries[d];
-  for (const r of e.data) (cache.entries[r.day] ||= []).push({ ...r, protein: +r.protein });
+  for (const r of e.data) (cache.entries[r.day] ||= []).push(norm(r));
   cache.weights = Object.fromEntries(w.data.map(r => [r.day, +r.kg]));
-  cache.quicks = q.data.map(r => ({ ...r, protein: +r.protein }));
-  if (s.data) cache.goals = { kcal: s.data.goal_kcal, protein: s.data.goal_protein };
-  // نخلي الكاش المحلي آخر 90 يوم بس
+  cache.quicks = q.data.map(norm);
+  if (s.data) cache.goals = { kcal: s.data.goal_kcal, protein: s.data.goal_protein, carbs: s.data.goal_carbs ?? 200, fat: s.data.goal_fat ?? 65 };
   const cut = shift(today(), -90);
   for (const d in cache.entries) if (d < cut) delete cache.entries[d];
-  reapplyOutbox();
-  persist();
+  reapplyOutbox(); persist();
 }
-
 async function ensureDay(k) {
   if (cache.entries[k] || k > today()) return;
-  const r = await sb.from('food_entries').select('id,day,name,kcal,protein,created_at').eq('day', k).order('created_at');
-  if (!r.error) { cache.entries[k] = r.data.map(x => ({ ...x, protein: +x.protein })); reapplyOutbox(); render(); }
+  const r = await sb.from('food_entries').select('*').eq('day', k).order('created_at');
+  if (!r.error) { cache.entries[k] = r.data.map(norm); reapplyOutbox(); render(); }
 }
 
 // ---------- الأفعال ----------
-function addFood(name, kcal, protein) {
-  kcal = Math.max(0, Math.min(9999, Math.round(+kcal || 0)));
-  protein = Math.max(0, Math.min(999, Math.round((+protein || 0) * 10) / 10));
-  const row = { id: uuid(), user_id: user.id, day: sel, name: name.slice(0, 120), kcal, protein, created_at: new Date().toISOString() };
+function addFood(f, meal, qty = 1) {
+  const row = {
+    id: uuid(), user_id: user.id, day: sel, meal,
+    name: (qty !== 1 ? `${f.name} ×${qty}` : f.name).slice(0, 120),
+    kcal: Math.min(9999, Math.round(f.kcal * qty)), protein: Math.min(999, r1(f.protein * qty)),
+    carbs: Math.min(999, r1((f.carbs || 0) * qty)), fat: Math.min(999, r1((f.fat || 0) * qty)),
+    created_at: new Date().toISOString()
+  };
   (cache.entries[sel] ||= []).push(row);
   queue({ op: 'upsert', t: 'food_entries', row });
-  render();
-  toast(`انضاف: ${name}`);
+  render(); toast(`انضاف إلى ${MEAL_NAME[meal]} ✓`);
 }
-
 function delFood(id) {
-  const a = cache.entries[sel] || [];
-  cache.entries[sel] = a.filter(x => x.id !== id);
+  cache.entries[sel] = (cache.entries[sel] || []).filter(x => x.id !== id);
   const i = outbox.findIndex(o => o.t === 'food_entries' && o.op === 'upsert' && o.row.id === id);
   if (i >= 0 && !(syncing && i === 0)) { outbox.splice(i, 1); persist(); renderSync(); }
   else queue({ op: 'delete', t: 'food_entries', match: { id } });
-  persist(); render();
+  persist(); render(); toast('انحذف');
 }
 
 // ---------- الرسم ----------
-const R = 84, C = 2 * Math.PI * R;
-$('rsvg').innerHTML = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--co2)" stroke-width="16"/><circle id="rArc" cx="100" cy="100" r="${R}" fill="none" stroke="var(--co)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset .6s"/>`;
+const RING_C = r => 2 * Math.PI * r;
+function setRing(arc, r, frac) { const C = RING_C(r); arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C * (1 - Math.max(0, Math.min(1, frac))); }
+const sumOf = list => list.reduce((a, i) => ({ k: a.k + i.kcal, p: a.p + i.protein, c: a.c + (i.carbs || 0), f: a.f + (i.fat || 0) }), { k: 0, p: 0, c: 0, f: 0 });
+const sum = k => sumOf(cache.entries[k] || []);
 
-const sum = k => (cache.entries[k] || []).reduce((a, i) => ({ k: a.k + i.kcal, p: a.p + i.protein }), { k: 0, p: 0 });
+function renderHeader() {
+  const d = parse(sel), t = today();
+  const rel = sel === t ? 'اليوم' : sel === shift(t, -1) ? 'أمس' : DAYS[d.getDay()];
+  $('dateL').textContent = `${rel}، ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  $('nextD').disabled = sel >= t;
+  const dateNav = tab === 'diary';
+  $('prevD').style.visibility = $('nextD').style.visibility = dateNav ? 'visible' : 'hidden';
+  if (!dateNav) $('dateL').textContent = { weight: 'الوزن', progress: 'التقدم', more: 'حسابي' }[tab];
+}
 
-function render() {
-  const G = goals(), isToday = sel === today();
-  const d = parse(sel);
-  $('dateL').textContent = (isToday ? 'اليوم · ' : sel === shift(today(), -1) ? 'أمس · ' : '') + DAYS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
-  $('nextD').disabled = isToday; $('nextD').style.opacity = isToday ? .35 : 1;
-  $('backT').style.display = isToday ? 'none' : 'block';
-  $('logH').textContent = isToday ? 'أكل اليوم' : 'أكل ' + DAYS[d.getDay()];
+function renderDiary() {
+  const g = G(), items = cache.entries[sel] || [], s = sumOf(items);
+  const left = g.kcal - s.k;
+  $('kLeft').textContent = n(Math.abs(left));
+  $('kLeftL').textContent = left >= 0 ? 'باقي' : 'زيادة';
+  $('kRing').classList.toggle('over', left < 0);
+  setRing($('kArc'), 52, s.k / g.kcal);
+  $('kGoal').textContent = n(g.kcal); $('kEat').textContent = n(s.k); $('kRem').textContent = (left < 0 ? '−' : '') + n(Math.abs(left));
 
-  const items = cache.entries[sel] || [];
-  const { k, p } = sum(sel);
-  const left = G.kcal - k;
-  $('left').textContent = n(Math.abs(left));
-  $('leftL').textContent = left >= 0 ? 'سعرة باقية' : 'سعرة زيادة';
-  $('ring').classList.toggle('over', left < 0);
-  const arc = $('rArc');
-  arc.style.stroke = left < 0 ? 'var(--or)' : 'var(--co)';
-  arc.setAttribute('stroke-dashoffset', C * (1 - Math.min(1, k / G.kcal)));
-  $('eat').textContent = n(k); $('goalK').textContent = n(G.kcal); $('cnt').textContent = items.length;
-  $('pEat').textContent = n(p); $('goalP').textContent = n(G.protein);
-  $('pBar').style.width = Math.min(100, p / G.protein * 100) + '%';
-  $('pBar').classList.toggle('done', p >= G.protein);
-  $('pMsg').textContent = p >= G.protein ? 'وصلت هدف البروتين 💪' : `باقي ${n(G.protein - p)} جم بروتين`;
+  const mac = [['بروتين', s.p, g.protein, 'var(--pro)'], ['كارب', s.c, g.carbs, 'var(--carb)'], ['دهون', s.f, g.fat, 'var(--fat)']];
+  $('macros').innerHTML = mac.map(([l, v, gl, col]) => {
+    const C = RING_C(26), fr = gl ? Math.min(1, v / gl) : 0;
+    const rem = gl - v;
+    return `<div class="macro"><div class="ring"><svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="26"/><circle class="arc" cx="30" cy="30" r="26" style="stroke:${col};stroke-dasharray:${C};stroke-dashoffset:${C * (1 - fr)}"/></svg><div class="ring-in"><b>${n(v)}</b></div></div><div class="lbl">${l}</div><div class="sub">${rem >= 0 ? `باقي ${n(rem)} جم` : `زيادة ${n(-rem)} جم`}</div></div>`;
+  }).join('');
 
-  const pendIds = new Set(outbox.filter(o => o.op === 'upsert').map(o => o.row.id));
-  $('log').innerHTML = items.length ? items.map(i => `<li><span class="tm">${hm(i.created_at)}</span><span>${esc(i.name)}${pendIds.has(i.id) ? ' <span class="pend" title="لسا ما انحفظ">●</span>' : ''}</span><span class="v"><b>${n(i.kcal)}</b> · ${n1(i.protein)} جم</span><button class="x" data-id="${i.id}" aria-label="احذف ${esc(i.name)}">✕</button></li>`).join('')
-    : `<li style="display:block" class="mute">${isToday ? 'ما سجلت شي اليوم. ابدأ بفطورك.' : 'ما فيه أكل مسجل هذا اليوم.'}</li>`;
+  const pend = new Set(outbox.filter(o => o.op === 'upsert' && o.t === 'food_entries').map(o => o.row.id));
+  $('meals').innerHTML = MEALS.map(([m, name, emo]) => {
+    const list = items.filter(e => mealOf(e) === m), ms = sumOf(list);
+    return `<div class="card meal"><div class="meal-h"><h2><span>${emo}</span>${name}</h2><b>${list.length ? n(ms.k) : ''}</b></div>
+      <ul class="rows">${list.map(e => `<li class="tap" data-e="${e.id}"><div class="t"><div>${esc(e.name)}${pend.has(e.id) ? '<i class="pend-dot" title="لسا ما انحفظ"></i>' : ''}</div><span>بروتين ${n1(e.protein)} · كارب ${n1(e.carbs || 0)} · دهون ${n1(e.fat || 0)}</span></div><div class="k">${n(e.kcal)}</div></li>`).join('')}</ul>
+      <button class="add-food" data-add="${m}">+ إضافة أكل</button></div>`;
+  }).join('');
 
-  // الأزرار السريعة
-  const plan = PLAN.map((q, i) => `<button data-p="${i}">${esc(q[0])}<small>${q[1]} سعرة · ${q[2]} جم</small></button>`);
-  const mine = cache.quicks.map(q => `<button class="mine" data-q="${q.id}">${esc(q.name)}<small>${n(q.kcal)} سعرة · ${n1(q.protein)} جم</small><span class="rm" data-rm="${q.id}">✕</span></button>`);
-  $('qa').innerHTML = mine.concat(plan).join('');
-
-  // آخر 7 أيام
-  const days = []; for (let i = 6; i >= 0; i--) days.push(shift(today(), -i));
-  const logged = days.filter(x => (cache.entries[x] || []).length);
-  const av = logged.length ? logged.reduce((a, x) => { const s = sum(x); return { k: a.k + s.k, p: a.p + s.p }; }, { k: 0, p: 0 }) : null;
-  $('avg').textContent = av ? `المتوسط (${logged.length} أيام مسجلة): ${n(av.k / logged.length)} سعرة · ${n(av.p / logged.length)} جم بروتين` : 'ما فيه أيام مسجلة للحين.';
-  const max = Math.max(G.kcal * 1.3, ...days.map(x => sum(x).k));
-  $('hist').innerHTML = days.map(x => { const t = sum(x).k; return `<button data-d="${x}" class="${x === sel ? 'sel' : ''}" title="${n(t)} سعرة"><span>${t ? n(t) : ''}</span><i class="${t > G.kcal ? 'ov' : ''}" style="height:${t / max * 80}%"></i><span>${DAYS_S[parse(x).getDay()]}</span></button>`; }).join('');
-
-  renderWeight();
-  renderSync();
+  $('dayTotals').innerHTML = [['السعرات', n(s.k)], ['بروتين', n(s.p) + ' جم'], ['كارب', n(s.c) + ' جم'], ['دهون', n(s.f) + ' جم']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 }
 
 function renderWeight() {
-  const W = cache.weights;
-  const wd = Object.keys(W).sort();
-  $('wIn').value = W[sel] ?? '';
-  $('wIn').placeholder = wd.length ? `آخر وزن ${n1(W[wd.at(-1)])} كجم` : 'الوزن كجم';
-  const last = wd.filter(d => d <= sel).at(-1);
-  // التغير عن قبل أسبوع تقريباً
-  if (last) {
-    const ref = wd.filter(d => d <= shift(last, -7)).at(-1);
-    if (ref) { const df = W[last] - W[ref]; $('wDelta').textContent = `${df > 0 ? '+' : ''}${n1(df)} كجم عن قبل أسبوع`; $('wDelta').style.color = df <= 0 ? 'var(--ok)' : 'var(--or)'; }
-    else $('wDelta').textContent = '';
-  } else $('wDelta').textContent = '';
-  // رسم آخر 30 يوم
-  const pts = wd.filter(d => d >= shift(today(), -30));
-  const sp = $('spark');
-  if (pts.length < 2) { sp.innerHTML = ''; sp.style.display = 'none'; }
+  const W = cache.weights, days = Object.keys(W).sort();
+  const last = days.at(-1);
+  $('wNow').textContent = last ? n1(W[last]) : '—';
+  $('wIn').value = W[today()] ?? '';
+  $('wSub').textContent = last ? (last === today() ? 'وزن اليوم' : `آخر تسجيل: ${DAYS[parse(last).getDay()]} ${parse(last).getDate()} ${MONTHS[parse(last).getMonth()]}`) : 'وزّن نفسك كل صباح بعد الحمام وقبل الأكل';
+  const chip = $('wDelta');
+  const ref = last && days.filter(d => d <= shift(last, -7)).at(-1);
+  if (ref) { const df = W[last] - W[ref]; chip.textContent = `${df > 0 ? '+' : ''}${n1(df)} كجم بالأسبوع`; chip.className = 'chip ' + (df <= 0 ? 'down' : 'up'); }
+  else { chip.textContent = ''; chip.className = 'chip'; chip.hidden = true; }
+  chip.hidden = !ref;
+
+  // الرسم
+  const pts = days.filter(d => d >= shift(today(), -30)), svg = $('wChart');
+  if (pts.length < 2) svg.innerHTML = `<text x="160" y="85" text-anchor="middle">سجّل وزنك يومين أو أكثر عشان يطلع الرسم</text>`;
   else {
-    sp.style.display = 'block';
-    const vals = pts.map(d => W[d]), lo = Math.min(...vals) - .3, hi = Math.max(...vals) + .3;
-    const t0 = parse(pts[0]).getTime(), t1 = parse(pts.at(-1)).getTime() || t0 + 1;
-    const xy = pts.map(d => [290 - (parse(d).getTime() - t0) / (t1 - t0 || 1) * 280, 62 - (W[d] - lo) / (hi - lo) * 54]);
-    sp.innerHTML = `<polyline fill="none" stroke="var(--co)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${xy.map(p => p.join(',')).join(' ')}"/>` + xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--or)"/>`).join('');
+    const vals = pts.map(d => W[d]); let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 1) { lo -= .5; hi += .5; }
+    const t0 = parse(pts[0]).getTime(), t1 = parse(pts.at(-1)).getTime();
+    const X = d => 300 - (parse(d).getTime() - t0) / (t1 - t0 || 1) * 258, Y = v => 140 - (v - lo) / (hi - lo) * 120;
+    const line = pts.map(d => `${X(d).toFixed(1)},${Y(W[d]).toFixed(1)}`).join(' ');
+    svg.innerHTML = `<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1736ff" stop-opacity=".22"/><stop offset="1" stop-color="#1736ff" stop-opacity="0"/></linearGradient></defs>
+      ${[hi, (hi + lo) / 2, lo].map(v => `<line x1="40" x2="300" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="2" y="${Y(v) + 4}">${n1(v)}</text>`).join('')}
+      <polygon points="${X(pts[0])},140 ${line} ${X(pts.at(-1))},140" fill="url(#wg)" stroke="none"/>
+      <polyline points="${line}" stroke="var(--pri)" stroke-width="2.5"/>
+      ${pts.map(d => `<circle cx="${X(d)}" cy="${Y(W[d])}" r="3.2" fill="var(--card)" stroke="var(--pri)" stroke-width="2"/>`).join('')}
+      <text x="300" y="158" text-anchor="end">${parse(pts[0]).getDate()}/${parse(pts[0]).getMonth() + 1}</text>
+      <text x="42" y="158" text-anchor="start">${parse(pts.at(-1)).getDate()}/${parse(pts.at(-1)).getMonth() + 1}</text>`;
   }
-  const first = wd.find(d => d >= shift(today(), -30));
-  $('wInfo').textContent = pts.length >= 2 ? `آخر 30 يوم: من ${n1(W[first])} إلى ${n1(W[wd.at(-1)])} كجم` : (wd.length ? '' : 'وزّن نفسك كل صباح بعد الحمام وقبل الأكل.');
+  const rev = days.slice().reverse().slice(0, 60);
+  $('wList').innerHTML = rev.length ? rev.map((d, i) => {
+    const prev = rev[i + 1], df = prev ? W[d] - W[prev] : null, dd = parse(d);
+    return `<li><div class="t"><div>${DAYS[dd.getDay()]} ${dd.getDate()} ${MONTHS[dd.getMonth()]}</div>${df !== null ? `<span style="color:${df <= 0 ? 'var(--ok)' : 'var(--over)'}">${df > 0 ? '+' : ''}${n1(df)}</span>` : ''}</div><div class="k">${n1(W[d])} كجم</div><button class="del" data-wd="${d}" aria-label="حذف">✕</button></li>`;
+  }).join('') : '<li class="mute">ما فيه أوزان مسجلة.</li>';
 }
 
-// ---------- الأحداث ----------
-$('qa').addEventListener('click', e => {
-  const rm = e.target.closest('[data-rm]');
-  if (rm) {
-    const id = rm.dataset.rm; const q = cache.quicks.find(x => x.id === id);
-    if (q && confirm(`تحذف زر "${q.name}"؟`)) {
-      cache.quicks = cache.quicks.filter(x => x.id !== id);
-      queue({ op: 'delete', t: 'quick_meals', match: { id } }); render();
-    }
-    return;
-  }
-  if ($('qa').classList.contains('edit')) return;
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.p) { const q = PLAN[+b.dataset.p]; addFood(q[0], q[1], q[2]); }
-  else { const q = cache.quicks.find(x => x.id === b.dataset.q); if (q) addFood(q.name, q.kcal, q.protein); }
-});
-$('editQ').addEventListener('click', () => {
-  const on = $('qa').classList.toggle('edit');
-  $('editQ').textContent = on ? 'تم' : 'تعديل';
-  if (on && !cache.quicks.length) toast('الأزرار اللي تحفظها أنت تقدر تحذفها من هنا');
-});
+function renderProgress() {
+  const g = G(), days = []; for (let i = 6; i >= 0; i--) days.push(shift(today(), -i));
+  const sums = days.map(sum), logged = sums.filter(s => s.k > 0);
+  $('stAvgK').textContent = logged.length ? n(logged.reduce((a, s) => a + s.k, 0) / logged.length) : '—';
+  $('stAvgP').textContent = logged.length ? n(logged.reduce((a, s) => a + s.p, 0) / logged.length) + ' جم' : '—';
+  let streak = 0, d = today(); if (!(cache.entries[d] || []).length) d = shift(d, -1);
+  while ((cache.entries[d] || []).length) { streak++; d = shift(d, -1); }
+  $('stStreak').textContent = streak;
+  const bars = (el, vals, goal, fmt) => {
+    const max = Math.max(goal * 1.25, ...vals) || 1;
+    const H = 110;
+    el.innerHTML = `<div class="gl"></div>` + days.map((x, i) => `<button class="col ${x === today() ? 'today' : ''}" data-d="${x}"><span>${vals[i] ? fmt(vals[i]) : ''}</span><i class="${vals[i] > goal && el.id === 'bars' ? 'ov' : ''}" style="height:${Math.max(3, vals[i] / max * H)}px"></i><span>${DAYS_S[parse(x).getDay()]}</span></button>`).join('');
+    const bar = el.querySelector('.col i');
+    const base = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom;
+    el.querySelector('.gl').style.bottom = (base + goal / max * H) + 'px';
+  };
+  bars($('bars'), sums.map(s => s.k), g.kcal, n);
+  bars($('pbars'), sums.map(s => s.p), g.protein, n);
+  $('goalLineL').textContent = `الخط = هدفك ${n(g.kcal)}`;
+}
 
-$('addF').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('fName').value.trim(); if (!name || $('fKcal').value === '') return;
-  const kcal = $('fKcal').value, pro = $('fPro').value;
-  if ($('fSave').checked) {
-    const row = { id: uuid(), user_id: user.id, name: name.slice(0, 120), kcal: Math.round(+kcal || 0), protein: Math.round((+pro || 0) * 10) / 10, created_at: new Date().toISOString() };
-    cache.quicks.push(row); queue({ op: 'upsert', t: 'quick_meals', row });
-  }
-  addFood(name, kcal, pro);
-  $('fName').value = $('fKcal').value = $('fPro').value = ''; $('fSave').checked = false;
+function renderMore() {
+  const g = G();
+  $('gK').value = g.kcal; $('gP').value = g.protein; $('gC').value = g.carbs; $('gF').value = g.fat;
+  $('who').textContent = user ? user.email : '';
+}
+
+function render() {
+  renderHeader(); renderSync();
+  if (tab === 'diary') renderDiary(); else if (tab === 'weight') renderWeight(); else if (tab === 'progress') renderProgress(); else renderMore();
+}
+
+// ---------- التبويبات والتاريخ ----------
+document.querySelector('.tabbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'pg-' + tab);
+  scrollTo(0, 0); render();
 });
-
-$('log').addEventListener('click', e => { const b = e.target.closest('.x'); if (b) delFood(b.dataset.id); });
-
-$('wF').addEventListener('submit', e => {
-  e.preventDefault();
-  const kg = Math.round(+$('wIn').value * 10) / 10;
-  if (!(kg >= 30 && kg <= 300)) { toast('اكتب وزن صحيح'); return; }
-  cache.weights[sel] = kg;
-  queue({ op: 'upsert', t: 'weights', row: { user_id: user.id, day: sel, kg }, conflict: 'user_id,day' });
-  render(); toast(`انحفظ الوزن ${n1(kg)} كجم`); $('wIn').blur();
-});
-
 const go = k => { sel = k; render(); ensureDay(k); };
 $('prevD').addEventListener('click', () => go(shift(sel, -1)));
 $('nextD').addEventListener('click', () => { if (sel < today()) go(shift(sel, 1)); });
-$('backT').addEventListener('click', () => go(today()));
-$('hist').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) go(b.dataset.d); });
-
-$('menuB').addEventListener('click', () => { $('gK').value = goals().kcal; $('gP').value = goals().protein; $('who').textContent = user.email; $('menu').showModal(); });
-$('menu').addEventListener('close', async () => {
-  const v = $('menu').returnValue;
-  if (v === 'save') {
-    const kcal = Math.round(+$('gK').value), protein = Math.round(+$('gP').value);
-    if (kcal >= 800 && kcal <= 6000 && protein >= 20 && protein <= 400) {
-      cache.goals = { kcal, protein };
-      queue({ op: 'upsert', t: 'settings', row: { user_id: user.id, goal_kcal: kcal, goal_protein: protein }, conflict: 'user_id' });
-      render(); toast('انحفظت الأهداف');
-    }
-  } else if (v === 'out') {
-    if (outbox.length && !confirm('فيه بيانات ما انحفظت للحين. تطلع؟ (بتنحفظ أول ما تدخل مرة ثانية من نفس الجهاز)')) return;
-    await sb.auth.signOut(); location.reload();
-  }
+$('dateL').addEventListener('click', () => { if (tab === 'diary' && sel !== today()) go(today()); });
+$('pg-progress').addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  document.querySelector('[data-tab=diary]').click(); go(b.dataset.d);
 });
 
+// ---------- اليوميات ----------
+let addMeal = 'b';
+$('meals').addEventListener('click', e => {
+  const a = e.target.closest('[data-add]');
+  if (a) return openAdd(a.dataset.add);
+  const li = e.target.closest('[data-e]');
+  if (li) { const it = (cache.entries[sel] || []).find(x => x.id === li.dataset.e); if (it) openDetail(it, 'entry'); }
+});
+
+function openAdd(meal) {
+  addMeal = meal;
+  $('addTitle').textContent = 'إضافة إلى ' + MEAL_NAME[meal];
+  $('q').value = ''; setSeg('list'); renderFoodList();
+  $('addSheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeAdd() { $('addSheet').hidden = true; document.body.style.overflow = ''; }
+$('addSheet').querySelector('[data-close]').addEventListener('click', closeAdd);
+const setSeg = s => { document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); $('sList').hidden = s !== 'list'; $('sNew').hidden = s !== 'new'; };
+$('seg').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { setSeg(b.dataset.s); if (b.dataset.s === 'new') $('nName').focus(); } });
+
+function recentFoods() {
+  const seen = new Map();
+  Object.keys(cache.entries).sort().reverse().forEach(d => (cache.entries[d] || []).slice().reverse().forEach(e => {
+    const base = e.name.replace(/ ×[\d.]+$/, '');
+    if (!seen.has(base) && !/ ×[\d.]+$/.test(e.name)) seen.set(base, { id: 'r' + e.id, name: e.name, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat });
+  }));
+  return [...seen.values()].slice(0, 8);
+}
+let foodIndex = {};
+function renderFoodList() {
+  const q = $('q').value.trim().toLowerCase();
+  const match = f => !q || f.name.toLowerCase().includes(q);
+  const mine = cache.quicks.map(x => ({ ...x, mine: true })).filter(match);
+  const planFirst = PLAN.filter(match).sort((a, b) => (b.meal === addMeal) - (a.meal === addMeal));
+  const names = new Set([...cache.quicks, ...PLAN].map(f => f.name));
+  const recent = q ? [] : recentFoods().filter(f => !names.has(f.name));
+  foodIndex = {};
+  const row = f => { foodIndex[f.id] = f; return `<li class="tap" data-f="${f.id}"><div class="t"><div>${esc(f.name)}${f.mine ? '<span class="tag">أكلاتي</span>' : ''}</div><span>${n(f.kcal)} سعرة · بروتين ${n1(f.protein)} جم</span></div><button class="plus" data-quick="${f.id}" aria-label="أضف">+</button></li>`; };
+  const sec = (t, list) => list.length ? `<li class="sec">${t}</li>` + list.map(row).join('') : '';
+  const html = sec('أكلاتي', mine) + sec('آخر شي أكلته', recent) + sec('وجبات خطتي', planFirst);
+  $('foodList').innerHTML = html || `<li class="mute">ما لقيت "${esc(q)}". أضفه من "أكل جديد".</li>`;
+}
+$('q').addEventListener('input', renderFoodList);
+$('foodList').addEventListener('click', e => {
+  const p = e.target.closest('[data-quick]');
+  if (p) { const f = foodIndex[p.dataset.quick]; if (f) { addFood(f, addMeal); closeAdd(); } return; }
+  const li = e.target.closest('[data-f]');
+  if (li) { const f = foodIndex[li.dataset.f]; if (f) openDetail(f, 'food'); }
+});
+
+$('newF').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('nName').value.trim(); if (!name || $('nK').value === '') return;
+  const f = { name: name.slice(0, 120), kcal: Math.max(0, Math.min(9999, Math.round(+$('nK').value || 0))), protein: Math.min(999, r1($('nP').value)), carbs: Math.min(999, r1($('nC').value)), fat: Math.min(999, r1($('nF').value)) };
+  if ($('nSave').checked) {
+    const row = { id: uuid(), user_id: user.id, ...f, created_at: new Date().toISOString() };
+    cache.quicks.push(row); queue({ op: 'upsert', t: 'quick_meals', row });
+  }
+  addFood(f, addMeal);
+  ['nName', 'nK', 'nP', 'nC', 'nF'].forEach(id => $(id).value = '');
+  closeAdd();
+});
+
+// نافذة التفاصيل
+let dItem = null, dMode = 'food', qty = 1;
+function openDetail(item, mode) {
+  dItem = item; dMode = mode; qty = 1;
+  $('dName').textContent = item.name;
+  $('servRow').hidden = mode !== 'food';
+  const acts = $('dActs');
+  if (mode === 'food') acts.innerHTML = (item.mine ? '<button class="btn danger" data-act="delq">حذف من أكلاتي</button>' : '') + '<button class="btn" data-act="add">أضف إلى ' + MEAL_NAME[addMeal] + '</button>';
+  else acts.innerHTML = '<button class="btn danger" data-act="del">حذف</button><button class="btn ghost" data-act="close">إغلاق</button>';
+  updDetail(); $('detail').hidden = false;
+}
+function updDetail() {
+  const q = dMode === 'food' ? qty : 1;
+  $('sVal').textContent = n1(q);
+  $('dK').textContent = n(dItem.kcal * q);
+  $('dMac').innerHTML = `<div class="p"><b>${n1(dItem.protein * q)}</b><span>بروتين جم</span></div><div class="c"><b>${n1((dItem.carbs || 0) * q)}</b><span>كارب جم</span></div><div class="f"><b>${n1((dItem.fat || 0) * q)}</b><span>دهون جم</span></div>`;
+}
+$('sMinus').addEventListener('click', () => { qty = Math.max(.5, qty - .5); updDetail(); });
+$('sPlus').addEventListener('click', () => { qty = Math.min(10, qty + .5); updDetail(); });
+$('detail').addEventListener('click', e => {
+  if (e.target === $('detail')) { $('detail').hidden = true; return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'add') { addFood(dItem, addMeal, qty); $('detail').hidden = true; closeAdd(); }
+  else if (a === 'del') { delFood(dItem.id); $('detail').hidden = true; }
+  else if (a === 'delq') {
+    cache.quicks = cache.quicks.filter(x => x.id !== dItem.id);
+    queue({ op: 'delete', t: 'quick_meals', match: { id: dItem.id } });
+    $('detail').hidden = true; renderFoodList(); toast('انحذف من أكلاتي');
+  } else $('detail').hidden = true;
+});
+
+// ---------- الوزن ----------
+$('wF').addEventListener('submit', e => {
+  e.preventDefault();
+  const kg = r1($('wIn').value);
+  if (!(kg >= 30 && kg <= 300)) { toast('اكتب وزن صحيح'); return; }
+  const day = today();
+  cache.weights[day] = kg;
+  queue({ op: 'upsert', t: 'weights', row: { user_id: user.id, day, kg }, conflict: 'user_id,day' });
+  render(); toast(`انحفظ ${n1(kg)} كجم ✓`); $('wIn').blur();
+});
+$('wList').addEventListener('click', e => {
+  const b = e.target.closest('[data-wd]'); if (!b) return;
+  const day = b.dataset.wd;
+  if (!confirm(`تحذف وزن ${n1(cache.weights[day])} كجم؟`)) return;
+  delete cache.weights[day];
+  queue({ op: 'delete', t: 'weights', match: { user_id: user.id, day } });
+  render();
+});
+
+// ---------- الحساب ----------
+$('goalF').addEventListener('submit', e => {
+  e.preventDefault();
+  const g = { kcal: Math.round(+$('gK').value), protein: Math.round(+$('gP').value), carbs: Math.round(+$('gC').value), fat: Math.round(+$('gF').value) };
+  cache.goals = g;
+  queue({ op: 'upsert', t: 'settings', row: { user_id: user.id, goal_kcal: g.kcal, goal_protein: g.protein, goal_carbs: g.carbs, goal_fat: g.fat }, conflict: 'user_id' });
+  toast('انحفظت الأهداف ✓');
+});
+$('outB').addEventListener('click', async () => {
+  if (!confirm(outbox.length ? 'فيه بيانات ما انحفظت للحين. تطلع؟' : 'تسجيل خروج؟')) return;
+  await sb.auth.signOut(); location.reload();
+});
 $('expB').addEventListener('click', async () => {
   toast('يجهز النسخة…');
   const all = async t => { let rows = [], i = 0; for (; ;) { const r = await sb.from(t).select('*').range(i, i + 999); if (r.error) throw r.error; rows = rows.concat(r.data); if (r.data.length < 1000) return rows; i += 1000; } };
@@ -299,7 +411,7 @@ $('expB').addEventListener('click', async () => {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     a.download = `food-backup-${today()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  } catch (e) { toast('ما قدرت أنزل النسخة، تأكد من النت'); }
+  } catch { toast('ما قدرت أنزل النسخة، تأكد من النت'); }
 });
 
 window.addEventListener('online', flush);
@@ -314,16 +426,13 @@ $('authF').addEventListener('submit', async e => {
   const { error } = await sb.auth.signInWithPassword({ email: $('aEmail').value.trim(), password: $('aPass').value });
   if (error) $('aErr').textContent = /invalid/i.test(error.message) ? 'الإيميل أو كلمة المرور غلط' : 'ما قدرت أدخل: ' + error.message;
 });
-
 async function start(session) {
   user = session.user;
-  // لو الجهاز فيه بيانات من حساب ثاني نمسحها
   if (LS('ft-user', null) !== user.id) { outbox = outbox.filter(o => (o.row?.user_id ?? user.id) === user.id); cache.entries = {}; cache.weights = {}; cache.quicks = []; SS('ft-user', user.id); }
   show('app'); render();
-  try { await load(); } catch (e) { toast('أشتغل من النسخة المحلية، بيحفظ لما يرجع النت'); }
+  try { await load(); } catch { toast('أشتغل من النسخة المحلية، بيحفظ لما يرجع النت'); }
   render(); flush();
 }
-
 let started = false;
 sb.auth.onAuthStateChange((ev, session) => {
   if (session && !started) { started = true; setTimeout(() => start(session)); }

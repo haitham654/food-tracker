@@ -46,3 +46,15 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- تحديث ٢: تقسيم الوجبات والكارب والدهون
+alter table public.food_entries
+  add column if not exists meal text check (meal in ('b','l','d','s')),
+  add column if not exists carbs numeric(6,1) not null default 0 check (carbs between 0 and 999),
+  add column if not exists fat numeric(6,1) not null default 0 check (fat between 0 and 999);
+alter table public.quick_meals
+  add column if not exists carbs numeric(6,1) not null default 0 check (carbs between 0 and 999),
+  add column if not exists fat numeric(6,1) not null default 0 check (fat between 0 and 999);
+alter table public.settings
+  add column if not exists goal_carbs integer not null default 200 check (goal_carbs between 0 and 1000),
+  add column if not exists goal_fat integer not null default 65 check (goal_fat between 0 and 400);
