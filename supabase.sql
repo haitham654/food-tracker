@@ -58,3 +58,34 @@ alter table public.quick_meals
 alter table public.settings
   add column if not exists goal_carbs integer not null default 200 check (goal_carbs between 0 and 1000),
   add column if not exists goal_fat integer not null default 65 check (goal_fat between 0 and 400);
+
+-- تحديث ٣: سجل التمارين والماي
+create table if not exists public.workout_sets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id),
+  day date not null,
+  exercise text not null check (char_length(exercise) between 1 and 160),
+  set_no integer not null check (set_no between 1 and 20),
+  kg numeric(5,1) check (kg between 0 and 500),
+  reps integer check (reps between 0 and 100),
+  created_at timestamptz not null default now(),
+  unique (user_id, day, exercise, set_no)
+);
+create index if not exists workout_sets_user_ex on public.workout_sets (user_id, exercise, day);
+create table if not exists public.water (
+  user_id uuid not null default auth.uid() references auth.users(id),
+  day date not null,
+  cups integer not null default 0 check (cups between 0 and 30),
+  primary key (user_id, day)
+);
+do $$
+declare t text;
+begin
+  foreach t in array array['workout_sets','water'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists own_rows on public.%I', t);
+    execute format('create policy own_rows on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;

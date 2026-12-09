@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import * as P from './plan.js?v=5';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -62,6 +63,7 @@ const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshTok
 // ---------- الحالة ----------
 let user = null, sel = today(), tab = 'diary';
 const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: {} });
+cache.sets ||= {}; cache.water ||= {};
 cache.goals = { kcal: 2000, protein: 150, carbs: 200, fat: 65, ...cache.goals };
 let outbox = LS('ft-outbox', []);
 let syncing = false, lastErr = null;
@@ -80,8 +82,12 @@ async function runOp(op) {
 async function flush() {
   if (syncing || !user || !outbox.length) { renderSync(); return; }
   syncing = true; renderSync();
-  try { while (outbox.length) { await runOp(outbox[0]); outbox.shift(); persist(); } lastErr = null; }
-  catch (e) { lastErr = e; console.warn('sync', e); }
+  const missing = e => /42P01|PGRST205|PGRST204/.test(e?.code || '') || /does not exist|Could not find the table|schema cache/i.test(e?.message || '');
+  let i = 0; lastErr = null;
+  while (i < outbox.length) {
+    try { await runOp(outbox[i]); outbox.splice(i, 1); persist(); }
+    catch (e) { lastErr = e; console.warn('sync', e); if (missing(e)) { i++; continue; } break; }
+  }
   syncing = false; renderSync(); if (!outbox.length) renderDiary();
 }
 function renderSync() {
@@ -99,7 +105,12 @@ function reapplyOutbox() {
     } else if (op.t === 'quick_meals') {
       if (op.op === 'upsert') { if (!cache.quicks.some(x => x.id === op.row.id)) cache.quicks.push(op.row); }
       else cache.quicks = cache.quicks.filter(x => x.id !== op.match.id);
-    } else if (op.t === 'settings') cache.goals = { kcal: op.row.goal_kcal, protein: op.row.goal_protein, carbs: op.row.goal_carbs, fat: op.row.goal_fat };
+    } else if (op.t === 'workout_sets') {
+      const d = (op.row || op.match).day, a = cache.sets[d] ||= [];
+      const same = x => x.exercise === (op.row || op.match).exercise && x.set_no === (op.row || op.match).set_no;
+      cache.sets[d] = a.filter(x => !same(x)); if (op.op === 'upsert') cache.sets[d].push(op.row);
+    } else if (op.t === 'water' && op.op === 'upsert') cache.water[op.row.day] = op.row.cups;
+    else if (op.t === 'settings') cache.goals = { kcal: op.row.goal_kcal, protein: op.row.goal_protein, carbs: op.row.goal_carbs, fat: op.row.goal_fat };
   }
 }
 async function load() {
@@ -119,6 +130,12 @@ async function load() {
   if (s.data) cache.goals = { kcal: s.data.goal_kcal, protein: s.data.goal_protein, carbs: s.data.goal_carbs ?? 200, fat: s.data.goal_fat ?? 65 };
   const cut = shift(today(), -90);
   for (const d in cache.entries) if (d < cut) delete cache.entries[d];
+  const [ws, wa] = await Promise.all([
+    sb.from('workout_sets').select('day,exercise,set_no,kg,reps').gte('day', shift(today(), -120)),
+    sb.from('water').select('day,cups').gte('day', shift(today(), -30))
+  ]);
+  if (!ws.error) { cache.sets = {}; for (const r of ws.data) (cache.sets[r.day] ||= []).push({ ...r, kg: r.kg === null ? null : +r.kg }); }
+  if (!wa.error) cache.water = Object.fromEntries(wa.data.map(r => [r.day, r.cups]));
   reapplyOutbox(); persist();
 }
 async function ensureDay(k) {
@@ -161,7 +178,7 @@ function renderHeader() {
   $('nextD').disabled = sel >= t;
   const dateNav = tab === 'diary';
   $('prevD').style.visibility = $('nextD').style.visibility = dateNav ? 'visible' : 'hidden';
-  if (!dateNav) $('dateL').textContent = { weight: 'الوزن', progress: 'التقدم', more: 'حسابي' }[tab];
+  if (!dateNav) $('dateL').textContent = { workout: 'التمرين', weight: 'الوزن', progress: 'التقدم', plan: 'خطتي', more: 'حسابي' }[tab];
 }
 
 function renderDiary() {
@@ -188,6 +205,9 @@ function renderDiary() {
       <button class="add-food" data-add="${m}">+ إضافة أكل</button></div>`;
   }).join('');
 
+  const cups = cache.water[sel] || 0;
+  $('cups').innerHTML = Array.from({ length: 9 }, (_, i) => `<button class="cup ${i < cups ? 'on' : ''}" data-cup="${i}" aria-label="علبة ${i + 1}"></button>`).join('');
+  $('waterL').textContent = `${n1(cups * 0.33)} من 3 لتر`;
   $('dayTotals').innerHTML = [['السعرات', n(s.k)], ['بروتين', n(s.p) + ' جم'], ['كارب', n(s.c) + ' جم'], ['دهون', n(s.f) + ' جم']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 }
 
@@ -256,24 +276,25 @@ function renderMore() {
 
 function render() {
   renderHeader(); renderSync();
-  if (tab === 'diary') renderDiary(); else if (tab === 'weight') renderWeight(); else if (tab === 'progress') renderProgress(); else renderMore();
+  ({ diary: renderDiary, workout: renderWorkout, weight: renderWeight, progress: renderProgress, plan: renderPlan, more: renderMore })[tab]();
 }
 
 // ---------- التبويبات والتاريخ ----------
-document.querySelector('.tabbar').addEventListener('click', e => {
-  const b = e.target.closest('[data-tab]'); if (!b) return;
-  tab = b.dataset.tab;
-  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x === b));
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'pg-' + tab);
   scrollTo(0, 0); render();
-});
+}
+document.querySelector('.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+$('gearB').addEventListener('click', () => setTab('more'));
 const go = k => { sel = k; render(); ensureDay(k); };
 $('prevD').addEventListener('click', () => go(shift(sel, -1)));
 $('nextD').addEventListener('click', () => { if (sel < today()) go(shift(sel, 1)); });
 $('dateL').addEventListener('click', () => { if (tab === 'diary' && sel !== today()) go(today()); });
 $('pg-progress').addEventListener('click', e => {
   const b = e.target.closest('[data-d]'); if (!b) return;
-  document.querySelector('[data-tab=diary]').click(); go(b.dataset.d);
+  setTab('diary'); go(b.dataset.d);
 });
 
 // ---------- اليوميات ----------
@@ -370,6 +391,120 @@ $('detail').addEventListener('click', e => {
     $('detail').hidden = true; renderFoodList(); toast('انحذف من أكلاتي');
   } else $('detail').hidden = true;
 });
+
+// ---------- الماي ----------
+$('cups').addEventListener('click', e => {
+  const b = e.target.closest('[data-cup]'); if (!b) return;
+  const i = +b.dataset.cup, cur = cache.water[sel] || 0, v = (i + 1 === cur) ? i : i + 1;
+  cache.water[sel] = v;
+  outbox = outbox.filter(o => !(o.t === 'water' && o.row.day === sel && !(syncing && o === outbox[0])));
+  queue({ op: 'upsert', t: 'water', row: { user_id: user.id, day: sel, cups: v }, conflict: 'user_id,day' });
+  renderDiary();
+});
+
+// ---------- التمرين ----------
+let wkDay = new Date().getDay(), short = LS('ft-short', false);
+const exKey = name => name;
+function lastFor(name) {
+  const t = today();
+  const days = Object.keys(cache.sets).filter(d => d < t && cache.sets[d].some(x => x.exercise === name)).sort();
+  const d = days.at(-1); if (!d) return null;
+  return { d, sets: cache.sets[d].filter(x => x.exercise === name).sort((a, b) => a.set_no - b.set_no) };
+}
+const fmtSet = x => (x.kg != null ? n1(x.kg) : '—') + '×' + (x.reps ?? '—');
+function renderWorkout() {
+  const td = new Date().getDay();
+  $('wkDays').innerHTML = P.WEEK_ORDER.map(i => { const w = P.WORKOUTS[i]; return `<button data-wd="${i}" class="${i === wkDay ? 'on' : ''} ${i === td ? 'today' : ''} ${w.rest ? 'rest' : ''}"><b>${w.d}</b><span>${w.n}</span></button>`; }).join('');
+  $('wkDays').querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  const w = P.WORKOUTS[wkDay];
+  document.querySelectorAll('#energy button').forEach(b => b.classList.toggle('on', (b.dataset.e === 'short') === short));
+  const head = document.querySelector('.wk-head');
+  if (w.rest) {
+    head.hidden = true; $('timer').hidden = true;
+    $('wkList').innerHTML = `<div class="card rest-day"><b>😴</b><h2>${w.d}: راحة</h2><p class="mute">استرجاع العضل يصير بالراحة.</p></div>`;
+    $('wkTips').innerHTML = w.tips.map(t => `<li>${esc(t)}</li>`).join(''); return;
+  }
+  head.hidden = false; $('timer').hidden = false;
+  $('wkTitle').textContent = w.t; $('wkTag').hidden = !w.opt;
+  $('wkWarm').hidden = !w.w; $('wkWarm').innerHTML = '<b>🔥 ' + esc(P.WARMUP) + '</b>';
+  const isToday = wkDay === td, done = cache.sets[today()] || [];
+  $('wkList').innerHTML = w.ex.map((e, j) => {
+    const off = short && j > 2, last = lastFor(e[0]);
+    const rows = Array.from({ length: e[1] }, (_, s) => {
+      const d = done.find(x => x.exercise === e[0] && x.set_no === s + 1), prev = last?.sets.find(x => x.set_no === s + 1);
+      return `<div class="set ${d ? 'done' : ''}" data-ex="${j}" data-s="${s + 1}"><span class="no">${s + 1}</span>
+        <input type="number" inputmode="decimal" step="0.5" min="0" max="500" class="kg" placeholder="${prev?.kg != null ? n1(prev.kg) : 'كجم'}" value="${d?.kg ?? ''}" ${off ? 'disabled' : ''}>
+        <input type="number" inputmode="numeric" min="0" max="100" class="reps" placeholder="${prev?.reps ?? e[2]}" value="${d?.reps ?? ''}" ${off ? 'disabled' : ''}>
+        <button class="ck" ${off ? 'disabled' : ''} aria-label="خلصت الجولة">✓</button></div>`;
+    }).join('');
+    return `<div class="card ex ${off ? 'off' : ''}"><h3>${esc(e[0])}</h3><div class="meta">${e[1]} جولات × ${e[2]} · راحة ${Math.floor(e[3] / 60)}:${pad(e[3] % 60)}</div>
+      ${last ? `<div class="last">آخر مرة (${parse(last.d).getDate()}/${parse(last.d).getMonth() + 1}): ${last.sets.map(fmtSet).join(' · ')}</div>` : ''}
+      <div class="sets"><div class="set-h"><span>#</span><span>الوزن كجم</span><span>العدات</span><span></span></div>${rows}</div></div>`;
+  }).join('') + (isToday ? '' : `<p class="mute sm center">الجولات اللي تشيكها تنحفظ بتاريخ اليوم.</p>`);
+  $('wkTips').innerHTML = w.tips.map(t => `<li>${esc(t)}</li>`).join('');
+  wkProg();
+}
+function wkProg() {
+  const w = P.WORKOUTS[wkDay]; if (w.rest) return;
+  const done = cache.sets[today()] || []; let t = 0, d = 0;
+  w.ex.forEach((e, j) => { if (short && j > 2) return; t += e[1]; d += done.filter(x => x.exercise === e[0] && x.set_no <= e[1]).length; });
+  $('wkDone').textContent = `${d} / ${t} جولة`; $('wkBar').style.width = (t ? d / t * 100 : 0) + '%';
+}
+$('wkDays').addEventListener('click', e => { const b = e.target.closest('[data-wd]'); if (b) { wkDay = +b.dataset.wd; renderWorkout(); } });
+$('energy').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { short = b.dataset.e === 'short'; SS('ft-short', short); renderWorkout(); } });
+$('wkList').addEventListener('click', e => {
+  const b = e.target.closest('.ck'); if (!b) return;
+  const row = b.closest('.set'), ex = P.WORKOUTS[wkDay].ex[+row.dataset.ex], set_no = +row.dataset.s, day = today();
+  const a = cache.sets[day] ||= [];
+  const idx = a.findIndex(x => x.exercise === ex[0] && x.set_no === set_no);
+  if (idx >= 0) {
+    a.splice(idx, 1);
+    queue({ op: 'delete', t: 'workout_sets', match: { user_id: user.id, day, exercise: ex[0], set_no } });
+    row.classList.remove('done');
+  } else {
+    const kgI = row.querySelector('.kg'), rI = row.querySelector('.reps');
+    const prevRow = row.previousElementSibling?.classList.contains('set') ? row.previousElementSibling : null;
+    const pick = (inp, cls) => inp.value !== '' ? inp.value : (prevRow?.querySelector(cls).value || inp.placeholder);
+    const kgV = pick(kgI, '.kg'), rV = pick(rI, '.reps');
+    const kg = isFinite(+kgV) && kgV !== '' ? Math.min(500, r1(kgV)) : null;
+    const reps = /^\d+$/.test(String(rV)) ? Math.min(100, +rV) : null;
+    if (kg != null) kgI.value = kg; if (reps != null) rI.value = reps;
+    const rowD = { user_id: user.id, day, exercise: ex[0], set_no, kg, reps, created_at: new Date().toISOString() };
+    a.push(rowD);
+    queue({ op: 'upsert', t: 'workout_sets', row: rowD, conflict: 'user_id,day,exercise,set_no' });
+    row.classList.add('done'); startTimer(ex[3]);
+  }
+  persist(); wkProg();
+});
+let tId = null;
+function startTimer(sec) {
+  clearInterval(tId); let left = sec; const t = $('timer');
+  const upd = () => { $('tNum').textContent = Math.floor(left / 60) + ':' + pad(left % 60); };
+  t.classList.remove('done'); t.classList.add('go'); $('tLab').textContent = 'ارتاح، لا تستعجل'; upd();
+  tId = setInterval(() => { left--; upd(); if (left <= 0) { clearInterval(tId); t.classList.remove('go'); t.classList.add('done'); $('tLab').textContent = 'يلا الجولة الجاية 💪'; navigator.vibrate?.(300); } }, 1000);
+}
+$('tStop').addEventListener('click', () => { clearInterval(tId); $('timer').classList.remove('go', 'done'); $('tNum').textContent = '0:00'; $('tLab').textContent = 'مؤقت الراحة يبدأ لما تشيك جولة'; });
+
+// ---------- الخطة ----------
+function renderPlan() {
+  if ($('planBody').dataset.done) return;
+  const sec = (title, body, open) => `<details class="card" ${open ? 'open' : ''}><summary>${title}</summary><div class="in">${body}</div></details>`;
+  const ck = LS('ft-check', []);
+  $('planBody').innerHTML =
+    `<p class="mute sm" style="margin:0 4px 10px">${esc(P.GOAL_LINE)}</p>` +
+    `<div class="p-targets">${P.TARGETS.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` +
+    sec('🏋️ جدول التمرين', `<table class="tbl">${P.WEEK_ORDER.map(i => `<tr><td>${P.WORKOUTS[i].d}</td><td>${esc(P.WORKOUTS[i].t || 'راحة')}</td></tr>`).join('')}</table><p class="note">تسجّل أوزانك وعداتك من صفحة التمرين تحت.</p>`, true) +
+    sec('🍽 يوم أكل من أكلك', `<p class="mute">${esc(P.MEAL_NOTE)}</p><div class="tl">${P.MEAL_DAY.map(m => `<div class="it"><div class="tm">${m[0]}<small>${m[1]}</small></div><div>${esc(m[2])}<div class="k">~${m[3]} سعرة · ${m[4]} جم بروتين</div></div></div>`).join('')}</div><p class="note">${esc(P.DRINKS_NOTE)}</p>`) +
+    sec('🥗 قوالب العشا', P.DINNERS.map(d => `<div class="sub-card"><b>${d[0]}</b><span class="mute sm">${d[1]}</span><div>${esc(d[2])}</div></div>`).join('') + `<p class="note">${esc(P.DINNER_NOTE)}</p>`) +
+    sec('🦾 كتف مرتاح بعد العملية', `<p>${esc(P.SHOULDER.intro)}</p>${P.SHOULDER.rules.map(r => `<div class="sub-card"><b>${r[0]}</b>${esc(r[1])}</div>`).join('')}<table class="tbl" style="margin-top:10px"><tr><td><b>بدل هذا</b></td><td><b>سوّ هذا</b></td></tr>${P.SHOULDER.swaps.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`) +
+    sec('📈 التدرج وكسر الثبات', `<p>${esc(P.PROGRESSION.intro)}</p><table class="tbl"><tr><td><b>الحين</b></td><td><b>الجديد</b></td></tr>${P.PROGRESSION.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`) +
+    sec('⚡ الطاقة والنوم', P.ENERGY.map(r => `<div class="sub-card"><b>${r[0]} · ${r[1]}</b>${esc(r[2])}</div>`).join('')) +
+    sec('💊 المكملات', P.SUPPS.map(r => `<div class="sub-card"><b><span class="pill ${r[3]}">${r[0]}</span>${r[1]}</b>${esc(r[2])}</div>`).join('') + `<div class="sub-card"><b>ديلود مخطط</b>${esc(P.DELOAD)}</div>`) +
+    sec('📋 المتابعة كل جمعة', `<ul class="chk-list">${P.CHECKIN.list.map((c, i) => `<li><label><input type="checkbox" data-ck="${i}" ${ck[i] ? 'checked' : ''}>${c}</label></li>`).join('')}</ul><table class="tbl" style="margin-top:12px"><tr><td><b>اللي يصير</b></td><td><b>وش تسوي</b></td></tr>${P.CHECKIN.rules.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`) +
+    `<p class="mute sm center" style="margin:14px 8px">${esc(P.DISCLAIMER)}</p>`;
+  $('planBody').dataset.done = 1;
+  $('planBody').addEventListener('change', e => { const c = e.target.closest('[data-ck]'); if (!c) return; const a = LS('ft-check', []); a[+c.dataset.ck] = c.checked; SS('ft-check', a); });
+}
 
 // ---------- الوزن ----------
 $('wF').addEventListener('submit', e => {

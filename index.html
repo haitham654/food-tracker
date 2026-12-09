@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -52,6 +52,7 @@
     <button class="date-title" id="dateL"></button>
     <button class="icon-btn" id="nextD" aria-label="اليوم التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
     <span class="sync" id="sync" title=""></span>
+    <button class="icon-btn gear" id="gearB" aria-label="حسابي"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg></button>
   </header>
 
   <main>
@@ -73,8 +74,30 @@
 
       <div id="meals"></div>
 
+      <div class="card">
+        <div class="card-h"><h2>💧 الماي</h2><span class="mute sm" id="waterL"></span></div>
+        <div class="cups" id="cups"></div>
+        <p class="mute sm" style="margin:10px 0 0">كل علبة 0.33 لتر، الهدف 9 علب (3 لتر).</p>
+      </div>
       <div class="card totals" id="dayTotals"></div>
     </section>
+
+    <!-- التمرين -->
+    <section class="page" id="pg-workout" hidden>
+      <div class="days" id="wkDays"></div>
+      <div class="card wk-head">
+        <div class="card-h"><h2 id="wkTitle"></h2><span class="chip" id="wkTag" hidden>اختياري</span></div>
+        <div class="seg in" id="energy"><button data-e="full" class="on">طاقتي عالية</button><button data-e="short">طاقتي نص نص</button></div>
+        <div class="wk-prog"><div class="row-b"><span>التقدم</span><b id="wkDone">0 / 0</b></div><div class="bar"><i id="wkBar"></i></div></div>
+        <div class="warm" id="wkWarm" hidden></div>
+      </div>
+      <div class="timer" id="timer"><div><b id="tNum">0:00</b><span id="tLab">مؤقت الراحة يبدأ لما تشيك جولة</span></div><button class="btn ghost sm-btn" id="tStop">إيقاف</button></div>
+      <div id="wkList"></div>
+      <div class="card" id="wkTipsC"><div class="card-h"><h2>💡 ملاحظات</h2></div><ul class="tips" id="wkTips"></ul></div>
+    </section>
+
+    <!-- الخطة -->
+    <section class="page" id="pg-plan" hidden><div id="planBody"></div></section>
 
     <!-- الوزن -->
     <section class="page" id="pg-weight" hidden>
@@ -146,9 +169,10 @@
 
   <nav class="tabbar">
     <button data-tab="diary" class="on"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 8h6M9 12h6"/></svg>اليوميات</button>
+    <button data-tab="workout"><svg viewBox="0 0 24 24"><path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/></svg>التمرين</button>
     <button data-tab="weight"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 016 0M12 10l1.5-2"/></svg>الوزن</button>
     <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>التقدم</button>
-    <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>حسابي</button>
+    <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h2"/></svg>الخطة</button>
   </nav>
 </div>
 
@@ -192,6 +216,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
