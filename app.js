@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=7';
+import * as P from './plan.js?v=8';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -437,7 +437,7 @@ function renderWorkout() {
         <input type="number" inputmode="numeric" min="0" max="100" class="reps" placeholder="${prev?.reps ?? e[2]}" value="${d?.reps ?? ''}" ${off ? 'disabled' : ''}>
         <button class="ck" ${off ? 'disabled' : ''} aria-label="خلصت الجولة">✓</button></div>`;
     }).join('');
-    return `<div class="card ex ${off ? 'off' : ''}"><h3>${esc(e[0])}</h3><div class="meta">${e[1]} جولات × ${e[2]} · راحة ${Math.floor(e[3] / 60)}:${pad(e[3] % 60)}</div>
+    return `<div class="card ex ${off ? 'off' : ''}"><h3>${esc(e[0])}</h3><div class="demo"><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((P.EN[e[0]]||e[0])+' exercise form')}">🎥 فيديو الطريقة</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((P.EN[e[0]]||e[0])+' exercise form')}">🖼️ صور</a></div><div class="meta">${e[1]} جولات × ${e[2]} · راحة ${Math.floor(e[3] / 60)}:${pad(e[3] % 60)}</div>
       ${last ? `<div class="last">آخر مرة (${parse(last.d).getDate()}/${parse(last.d).getMonth() + 1}): ${last.sets.map(fmtSet).join(' · ')}</div>` : ''}
       <div class="sets"><div class="set-h"><span>#</span><span>الوزن كجم</span><span>العدات</span><span></span></div>${rows}</div></div>`;
   }).join('') + (isToday ? '' : `<p class="mute sm center">الجولات اللي تشيكها تنحفظ بتاريخ اليوم.</p>`);

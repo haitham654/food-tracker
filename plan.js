@@ -75,3 +75,40 @@ export const CHECKIN = {
 };
 
 export const DISCLAIMER = 'نصائح لياقة عامة وليست استشارة طبية. بما إن عندك عملية سابقة بالكتف، أي ألم حاد يوقف التمرين، ولو تكرر راجع أخصائي علاج طبيعي.';
+
+// English names for demo search (video/images)
+export const EN = {
+  'هاك سكوات أو جهاز سكوات': 'hack squat machine',
+  'ديدلفت (تراب بار لو موجود)': 'trap bar deadlift',
+  'ليق بريس': 'leg press',
+  'ليق كيرل': 'seated leg curl',
+  'ليق إكستنشن': 'leg extension',
+  'سمانة واقف': 'standing calf raise',
+  'لات بول داون بقبضة محايدة أو عقلة بمساعدة': 'neutral grip lat pulldown',
+  'تي بار رو بسند صدر': 'chest supported t bar row',
+  'سحب كيبل بيد وحدة': 'single arm cable row',
+  'ستريت آرم بول داون': 'straight arm pulldown',
+  'رير دلت فلاي': 'rear delt fly machine',
+  'باي دامبل على كرسي مائل': 'incline dumbbell curl',
+  'ضغط دامبل جالس والظهر مستقيم (أو لاندماين برس)': 'seated dumbbell shoulder press',
+  'رفرفة جانبي كيبل واقف بيد وحدة': 'single arm cable lateral raise',
+  'رفرفة Y بالكيبل (بدل الأبرايت رو)': 'cable Y raise',
+  'فيس بول بالحبل': 'cable face pull',
+  'جهاز الكتف الخلفي': 'reverse pec deck rear delt',
+  'رفرفة جانبي دامبل': 'dumbbell lateral raise',
+  'باي دامبل واقف': 'standing dumbbell curl',
+  'تراي بوش داون حبل': 'rope triceps pushdown',
+  'تراي فوق الراس كيبل': 'overhead cable triceps extension',
+  'هامر كيرل': 'hammer curl',
+  'كيبل كرانش': 'kneeling cable crunch',
+  'رفع الركب معلق + بالوف برس': 'hanging knee raise',
+  'لات بول داون': 'lat pulldown',
+  'دامبل رو بيد وحدة': 'one arm dumbbell row',
+  'دامبل مائل': 'incline dumbbell press',
+  'فيس بول': 'cable face pull',
+  'دامبل مائل 30° بقبضة محايدة شوي': 'incline dumbbell press 30 degree',
+  'سميث مائل 30°': 'incline smith machine press',
+  'بنش جهاز مستوي': 'chest press machine',
+  'تفتيح كيبل من تحت لفوق': 'low to high cable fly',
+  'تراي كيبل بيد وحدة': 'single arm cable triceps extension',
+};
