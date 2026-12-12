@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=8';
+import * as P from './plan.js?v=9';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -612,6 +612,43 @@ setInterval(flush, 30000);
 let lastDay = today();
 setInterval(() => { if (today() !== lastDay) { if (sel === lastDay) sel = today(); lastDay = today(); render(); } }, 60000);
 
+// ---------- صندوق الوارد (اللي يسجّله Claude من الشات) ----------
+const hk = location.hash.match(/k=([A-Za-z0-9_-]{43})/);
+if (hk) { localStorage.setItem('ft-inbox-key', hk[1]); history.replaceState(null, '', location.pathname); }
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+let pulling = false;
+async function pullInbox() {
+  if (pulling || !user) return; pulling = true;
+  try {
+    const meta = user.user_metadata || {};
+    let k = localStorage.getItem('ft-inbox-key') || meta.inbox_key;
+    if (!k) return;
+    if (meta.inbox_key !== k) await sb.auth.updateUser({ data: { inbox_key: k } });
+    localStorage.setItem('ft-inbox-key', k);
+    const res = await fetch('inbox.enc?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const { iv, ct } = await res.json();
+    const ck = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
+    const box = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, ck, b64(ct))));
+    const { data: { user: u } } = await sb.auth.getUser();
+    const done = new Set(u?.user_metadata?.inbox_done || []);
+    const fresh = (box.ops || []).filter(o => !done.has(o.id));
+    if (!fresh.length) return;
+    let n = 0;
+    for (const o of fresh) {
+      if (o.t === 'food_entries') { queue({ op: 'upsert', t: 'food_entries', row: { ...o.row, user_id: user.id } }); n++; }
+      else if (o.t === 'weights') queue({ op: 'upsert', t: 'weights', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
+      else if (o.t === 'water') queue({ op: 'upsert', t: 'water', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
+      else if (o.t === 'delete') queue({ op: 'delete', t: o.table, match: { ...o.match, user_id: user.id } });
+      done.add(o.id);
+    }
+    const keep = (box.ops || []).map(o => o.id).filter(id => done.has(id));
+    await sb.auth.updateUser({ data: { inbox_done: keep } });
+    reapplyOutbox(); persist(); render();
+    toast(`تمت إضافة ${fresh.length} سجل من Claude`);
+  } catch (e) { console.warn('inbox', e); } finally { pulling = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pullInbox(); });
 // ---------- الدخول ----------
 $('authF').addEventListener('submit', async e => {
   e.preventDefault(); $('aErr').textContent = '';
@@ -623,7 +660,7 @@ async function start(session) {
   if (LS('ft-user', null) !== user.id) { outbox = outbox.filter(o => (o.row?.user_id ?? user.id) === user.id); cache.entries = {}; cache.weights = {}; cache.quicks = []; SS('ft-user', user.id); }
   show('app'); render();
   try { await load(); } catch { toast('أشتغل من النسخة المحلية، بيحفظ لما يرجع النت'); }
-  render(); flush();
+  render(); flush(); pullInbox();
 }
 let started = false;
 sb.auth.onAuthStateChange((ev, session) => {
