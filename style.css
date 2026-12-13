@@ -341,3 +341,4 @@ details.card .in{padding:0 16px 16px;font-size:14.5px}
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
 .qa button{border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);padding:12px 6px;font:600 13px "Readex Pro"}
 @media (prefers-color-scheme:dark){.chg.good{background:#12301f;color:#7ee2a5}.chg.bad{background:#3a1d12;color:#ffb199}.mini{background:#0c2a3d;color:#7dd3fc}}
+.chg.neu{background:var(--pri2);color:var(--pri)}

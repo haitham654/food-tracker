@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=15';
+import * as P from './plan.js?v=16';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -304,7 +304,7 @@ function renderHome() {
   const hi = h < 12 ? 'صباح الخير' : h < 18 ? 'هلا والله' : 'مساء الخير';
   // التمرين
   const w = P.WORKOUTS[now.getDay()], done = cache.sets[t] || [];
-  let wt = 0, wd = 0; if (!w.rest) w.ex.forEach(e => { wt += e[1]; wd += done.filter(x => x.exercise === e[0] && x.set_no <= e[1]).length; });
+  let wt = 0; if (!w.rest) w.ex.forEach(e => { wt += e[1]; }); const wd = done.length;
   // الوزن
   const wk = Object.keys(cache.weights).sort(), wv = wk.map(k => cache.weights[k]);
   const last = wv[wv.length - 1], first = wv[0];
@@ -342,12 +342,12 @@ function renderHome() {
   <div class="tip">💡 ${tip}</div>
   <div class="hgrid">
     <button class="card hc go" data-go="workout"><div class="hc-h"><span class="ic">🏋️</span>تمرين اليوم</div>
-      ${w.rest ? `<b class="hc-big">راحة 😴</b><span class="mute sm">استرجع وارتاح</span>` : `<b class="hc-big">${esc(w.n)}</b><div class="mb-t"><i style="width:${wt ? wd / wt * 100 : 0}%;background:var(--ok)"></i></div><span class="mute sm">${wd ? `${wd} من ${wt} جولة` : `${wt} جولة، يلا نبدأ`}</span>`}</button>
+      ${w.rest ? `<b class="hc-big">راحة 😴</b><span class="mute sm">استرجع وارتاح</span>` : `<b class="hc-big">${esc(w.n)}</b><div class="mb-t"><i style="width:${wt ? Math.min(100, wd / wt * 100) : 0}%;background:var(--ok)"></i></div><span class="mute sm">${wd ? `✅ ${wd} جولة محفوظة اليوم` : `${wt} جولة، يلا نبدأ`}</span>`}</button>
     <div class="card hc"><div class="hc-h"><span class="ic">💧</span>الماي</div><b class="hc-big">${cups}<small> / 9 علب</small></b>
       <div class="drops">${Array.from({ length: 9 }, (_, i) => `<i class="${i < cups ? 'on' : ''}"></i>`).join('')}</div>
       <button class="mini" id="hWater">+ علبة</button></div>
     <button class="card hc go" data-go="weight"><div class="hc-h"><span class="ic">⚖️</span>الوزن</div>
-      ${last ? `<b class="hc-big">${n1(last)}<small> كجم</small></b><span class="chg ${d7 != null && d7 <= 0 ? 'good' : 'bad'}">${d7 != null ? (d7 <= 0 ? '▼ ' : '▲ ') + n1(Math.abs(d7)) + ' هالأسبوع' : 'سجّل كل يوم الصبح'}</span>${first != null && wv.length > 1 ? `<span class="mute sm">من البداية: ${last - first <= 0 ? '−' : '+'}${n1(Math.abs(last - first))} كجم</span>` : ''}` : `<b class="hc-big">—</b><span class="mute sm">سجّل وزنك الصبح</span>`}</button>
+      ${last ? `<b class="hc-big">${n1(last)}<small> كجم</small></b><span class="chg ${d7 == null ? 'neu' : d7 <= 0 ? 'good' : 'bad'}">${d7 != null ? (d7 <= 0 ? '▼ ' : '▲ ') + n1(Math.abs(d7)) + ' هالأسبوع' : 'سجّل كل يوم الصبح'}</span>${first != null && wv.length > 1 ? `<span class="mute sm">من البداية: ${last - first <= 0 ? '−' : '+'}${n1(Math.abs(last - first))} كجم</span>` : ''}` : `<b class="hc-big">—</b><span class="mute sm">سجّل وزنك الصبح</span>`}</button>
     <button class="card hc go" data-go="diary"><div class="hc-h"><span class="ic">🍽️</span>${MEAL_NAME[nm]} الجاي</div>
       ${sug ? `<b class="hc-mid">${esc(sug.name)}</b><span class="mute sm">${n(sug.kcal)} سعرة · ${n(sug.protein)} جم بروتين</span>` : `<b class="hc-mid">شي خفيف</b><span class="mute sm">باقي ${n(Math.max(0, left))} سعرة</span>`}</button>
   </div>
