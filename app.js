@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=17';
-import { initI18n, setLang, lang, T } from './i18n.js?v=19';
+import * as P from './plan.js?v=20';
+import { initI18n, setLang, lang, T } from './i18n.js?v=20';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -67,7 +67,7 @@ const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshTok
 // ---------- الحالة ----------
 let user = null, sel = today(), tab = 'home';
 const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: {} });
-cache.sets ||= {}; cache.water ||= {};
+cache.sets ||= {}; cache.water ||= {}; cache.health ||= {};
 cache.goals = { kcal: 2000, protein: 150, carbs: 200, fat: 65, ...cache.goals };
 let outbox = LS('ft-outbox', []);
 let syncing = false, lastErr = null;
@@ -130,6 +130,7 @@ function reapplyOutbox() {
       const same = x => x.exercise === (op.row || op.match).exercise && x.set_no === (op.row || op.match).set_no;
       cache.sets[d] = a.filter(x => !same(x)); if (op.op === 'upsert') cache.sets[d].push(op.row);
     } else if (op.t === 'water' && op.op === 'upsert') cache.water[op.row.day] = op.row.cups;
+    else if (op.t === 'health_daily' && op.op === 'upsert') { const h = cache.health[op.row.day] ||= {}; if (op.row.steps != null) h.steps = op.row.steps; if (op.row.sleep_min != null) h.sleep = op.row.sleep_min; }
     else if (op.t === 'settings') cache.goals = { kcal: op.row.goal_kcal, protein: op.row.goal_protein, carbs: op.row.goal_carbs, fat: op.row.goal_fat };
   }
 }
@@ -156,6 +157,8 @@ async function load() {
   ]);
   if (!ws.error) { cache.sets = {}; for (const r of ws.data) (cache.sets[r.day] ||= []).push({ ...r, kg: r.kg === null ? null : +r.kg }); }
   if (!wa.error) cache.water = Object.fromEntries(wa.data.map(r => [r.day, r.cups]));
+  const hd = await sb.from('health_daily').select('day,steps,sleep_min').gte('day', shift(today(), -60));
+  if (!hd.error) cache.health = Object.fromEntries(hd.data.map(r => [r.day, { steps: r.steps, sleep: r.sleep_min }]));
   reapplyOutbox(); persist();
 }
 async function ensureDay(k) {
@@ -329,6 +332,8 @@ function renderHome() {
     : pLeft > 40 && h >= 15 ? `باقي لك ${n(pLeft)} جم بروتين. خل الوجبة الجاية بروتين عالي.`
     : left < 250 ? 'قربت توصل هدفك، لو جعت خذ شي خفيف مثل زبادي يوناني.'
     : 'ماشي صح 👌 كمّل على نفس الرتم.';
+  const hlast = k => { for (let i = 0; i < 3; i++) { const d = shift(t, -i), h = cache.health[d]; if (h && h[k] != null) return { day: d, [k]: h[k] }; } return {}; };
+  const hs = hlast('steps'), hz = hlast('sleep');
   $('homeBody').innerHTML = `
   <div class="hero">
     <div class="hero-top"><div><div class="hi">${hi} 👋</div><div class="hd">${DAYS[now.getDay()]}، ${now.getDate()} ${MONTHS[now.getMonth()]}</div></div>
@@ -354,6 +359,10 @@ function renderHome() {
       ${last ? `<b class="hc-big">${n1(last)}<small> كجم</small></b><span class="chg ${d7 == null ? 'neu' : d7 <= 0 ? 'good' : 'bad'}">${d7 != null ? (d7 <= 0 ? '▼ ' : '▲ ') + n1(Math.abs(d7)) + ' هالأسبوع' : 'سجّل كل يوم الصبح'}</span>${first != null && wv.length > 1 ? `<span class="mute sm">من البداية: ${last - first <= 0 ? '−' : '+'}${n1(Math.abs(last - first))} كجم</span>` : ''}` : `<b class="hc-big">—</b><span class="mute sm">سجّل وزنك الصبح</span>`}</button>
     <button class="card hc go" data-go="diary"><div class="hc-h"><span class="ic">🍽️</span>${MEAL_NAME[nm]} الجاي</div>
       ${sug ? `<b class="hc-mid">${esc(sug.name)}</b><span class="mute sm">${n(sug.kcal)} سعرة · ${n(sug.protein)} جم بروتين</span>` : `<b class="hc-mid">شي خفيف</b><span class="mute sm">باقي ${n(Math.max(0, left))} سعرة</span>`}</button>
+  </div>
+  <div class="hgrid">
+    <div class="card hc"><div class="hc-h"><span class="ic">👟</span>الخطوات</div>${hs.steps != null ? `<b class="hc-big">${n(hs.steps)}</b><div class="mb-t"><i style="width:${Math.min(100, hs.steps / 8000 * 100)}%;background:${hs.steps >= 8000 ? 'var(--ok)' : '#f59e0b'}"></i></div><span class="mute sm">${hs.steps >= 8000 ? '✅ وصلت هدف 8,000' : `باقي ${n(8000 - hs.steps)} خطوة`}${hs.day !== t ? ' · ' + DAYS[parse(hs.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 8,000 خطوة</span>`}</div>
+    <div class="card hc"><div class="hc-h"><span class="ic">😴</span>النوم</div>${hz.sleep != null ? `<b class="hc-big">${Math.floor(hz.sleep / 60)}<small>س</small> ${hz.sleep % 60}<small>د</small></b><div class="mb-t"><i style="width:${Math.min(100, hz.sleep / 420 * 100)}%;background:${hz.sleep >= 420 ? 'var(--ok)' : '#8b5cf6'}"></i></div><span class="mute sm">${hz.sleep >= 420 ? '✅ نوم كافي' : `أقل من 7 ساعات بـ ${n(420 - hz.sleep)} د`}${hz.day !== t ? ' · ' + DAYS[parse(hz.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 7 ساعات</span>`}</div>
   </div>
   <div class="card wk7"><div class="card-h"><h2>آخر ٧ أيام</h2><span class="mute sm">متوسط ${n(avg)} · ضمن الهدف ${onT}/7</span></div>
     <div class="w7">${days.map((d, i) => `<div class="w7c ${d === t ? 'today' : ''}"><i style="height:${Math.max(4, sums[i].k / mx * 90)}px" class="${sums[i].k > g.kcal + 100 ? 'ov' : sums[i].k ? 'okk' : ''}"></i><span>${DAYS_S[parse(d).getDay()]}</span></div>`).join('')}<div class="w7g" style="bottom:${22 + g.kcal / mx * 90}px"></div></div></div>
@@ -756,6 +765,7 @@ async function pullInbox() {
       if (o.t === 'food_entries') { queue({ op: 'upsert', t: 'food_entries', row: { ...o.row, user_id: user.id } }); n++; }
       else if (o.t === 'weights') queue({ op: 'upsert', t: 'weights', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
       else if (o.t === 'workout_sets') queue({ op: 'upsert', t: 'workout_sets', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day,exercise,set_no' });
+      else if (o.t === 'health_daily') queue({ op: 'upsert', t: 'health_daily', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
       else if (o.t === 'water') queue({ op: 'upsert', t: 'water', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
       else if (o.t === 'delete') queue({ op: 'delete', t: o.table, match: { ...o.match, user_id: user.id } });
       done.add(o.id);

@@ -89,3 +89,46 @@ begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- تحديث ٤: الخطوات والنوم (من الساعة عبر اختصار الآيفون)
+create table if not exists public.health_daily (
+  user_id uuid not null default auth.uid() references auth.users(id),
+  day date not null,
+  steps integer check (steps between 0 and 200000),
+  sleep_min integer check (sleep_min between 0 and 1440),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+alter table public.health_daily enable row level security;
+drop policy if exists own_rows on public.health_daily;
+create policy own_rows on public.health_daily for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.health_daily from anon;
+grant select, insert, update, delete on public.health_daily to authenticated;
+
+-- مفاتيح الإرسال (الاختصار يرسل بمفتاح سري بدل كلمة المرور). الجدول مقفول تماماً.
+create table if not exists public.ingest_tokens (
+  token text primary key,
+  user_id uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+alter table public.ingest_tokens enable row level security;
+revoke all on public.ingest_tokens from anon, authenticated;
+
+create or replace function public.log_health(p_token text, p_day date, p_steps integer default null, p_sleep_min integer default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  select user_id into uid from public.ingest_tokens where token = p_token;
+  if uid is null then raise exception 'bad token' using errcode = '28000'; end if;
+  if p_day is null or p_day > current_date + 1 or p_day < current_date - 60 then raise exception 'bad day'; end if;
+  insert into public.health_daily (user_id, day, steps, sleep_min) values (uid, p_day, p_steps, p_sleep_min)
+  on conflict (user_id, day) do update set
+    steps = coalesce(excluded.steps, health_daily.steps),
+    sleep_min = coalesce(excluded.sleep_min, health_daily.sleep_min),
+    updated_at = now();
+  return json_build_object('ok', true, 'day', p_day, 'steps', p_steps, 'sleep_min', p_sleep_min);
+end $$;
+revoke all on function public.log_health(text, date, integer, integer) from public;
+grant execute on function public.log_health(text, date, integer, integer) to anon, authenticated;
+-- بعدها أضف المفتاح (مو في هذا الملف، لأنه سري):
+-- insert into public.ingest_tokens (token, user_id) values ('<TOKEN>', '<USER_ID>');
