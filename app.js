@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=11';
+import * as P from './plan.js?v=12';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -476,6 +476,18 @@ $('wkList').addEventListener('click', e => {
   }
   persist(); wkProg();
 });
+// تعديل الوزن/العدات بعد ما تشيك الجولة ينحفظ بعد
+$('wkList').addEventListener('change', e => {
+  const inp = e.target.closest('.kg,.reps'); if (!inp) return;
+  const row = inp.closest('.set'); if (!row.classList.contains('done')) return;
+  const ex = P.WORKOUTS[wkDay].ex[+row.dataset.ex], set_no = +row.dataset.s, day = today();
+  const a = cache.sets[day] ||= [], r = a.find(x => x.exercise === ex[0] && x.set_no === set_no); if (!r) return;
+  const kgV = row.querySelector('.kg').value, rV = row.querySelector('.reps').value;
+  r.kg = kgV !== '' && isFinite(+kgV) ? Math.min(500, r1(kgV)) : null;
+  r.reps = /^\d+$/.test(rV) ? Math.min(100, +rV) : null;
+  queue({ op: 'upsert', t: 'workout_sets', row: { user_id: user.id, day, exercise: ex[0], set_no, kg: r.kg, reps: r.reps }, conflict: 'user_id,day,exercise,set_no' });
+  persist(); toast('انحفظ التعديل');
+});
 let tId = null;
 function startTimer(sec) {
   clearInterval(tId); let left = sec; const t = $('timer');
@@ -648,7 +660,7 @@ async function pullInbox() {
     toast(`تمت إضافة ${fresh.length} سجل من Claude`);
   } catch (e) { console.warn('inbox', e); } finally { pulling = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { pullInbox(); load().then(render).catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { pullInbox(); load().then(() => { if (tab !== 'workout') render(); }).catch(() => {}); } });
 setInterval(() => { if (!document.hidden && user) pullInbox(); }, 60000);
 // ---------- الدخول ----------
 $('authF').addEventListener('submit', async e => {
