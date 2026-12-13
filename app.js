@@ -1,8 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=16';
+import * as P from './plan.js?v=17';
+import { initI18n, setLang, lang, T } from './i18n.js?v=17';
 
 const $ = id => document.getElementById(id);
+initI18n();
+document.getElementById('langB').textContent = lang === 'en' ? 'ع' : 'EN';
+document.getElementById('langB').addEventListener('click', () => setLang(lang === 'en' ? 'ar' : 'en'));
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
 const n = v => Math.round(v).toLocaleString('en-US');
 const n1 = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
@@ -612,7 +616,7 @@ function renderChat() {
 function openChat() { $('chat').hidden = false; document.body.style.overflow = 'hidden'; renderChat(); setTimeout(() => $('chatIn').focus(), 100); }
 $('fab').addEventListener('click', openChat);
 $('chat').querySelector('[data-close]').addEventListener('click', () => { $('chat').hidden = true; document.body.style.overflow = ''; });
-$('chatClear').addEventListener('click', () => { if (confirm('تبدأ محادثة جديدة؟ (اللي سجلته يبقى محفوظ)')) { chatLog = []; SS('ft-chat', chatLog); renderChat(); } });
+$('chatClear').addEventListener('click', () => { if (confirm(T('تبدأ محادثة جديدة؟ (اللي سجلته يبقى محفوظ)'))) { chatLog = []; SS('ft-chat', chatLog); renderChat(); } });
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('chatIn').value = b.textContent; $('chatIn').focus(); });
 $('chatIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; });
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('chatF').requestSubmit(); } });
@@ -671,7 +675,7 @@ $('wF').addEventListener('submit', e => {
 $('wList').addEventListener('click', e => {
   const b = e.target.closest('[data-wd]'); if (!b) return;
   const day = b.dataset.wd;
-  if (!confirm(`تحذف وزن ${n1(cache.weights[day])} كجم؟`)) return;
+  if (!confirm(T(`تحذف وزن ${n1(cache.weights[day])} كجم؟`))) return;
   delete cache.weights[day];
   queue({ op: 'delete', t: 'weights', match: { user_id: user.id, day } });
   render();
@@ -704,7 +708,7 @@ $('pwF').addEventListener('submit', async e => {
   finally { btn.disabled = false; }
 });
 $('outB').addEventListener('click', async () => {
-  if (!confirm(outbox.length ? 'فيه بيانات ما انحفظت للحين. تطلع؟' : 'تسجيل خروج؟')) return;
+  if (!confirm(T(outbox.length ? 'فيه بيانات ما انحفظت للحين. تطلع؟' : 'تسجيل خروج؟'))) return;
   await sb.auth.signOut(); location.reload();
 });
 $('expB').addEventListener('click', async () => {

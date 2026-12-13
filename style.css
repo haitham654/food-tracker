@@ -342,3 +342,6 @@ details.card .in{padding:0 16px 16px;font-size:14.5px}
 .qa button{border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);padding:12px 6px;font:600 13px "Readex Pro"}
 @media (prefers-color-scheme:dark){.chg.good{background:#12301f;color:#7ee2a5}.chg.bad{background:#3a1d12;color:#ffb199}.mini{background:#0c2a3d;color:#7dd3fc}}
 .chg.neu{background:var(--pri2);color:var(--pri)}
+.lang-b{font:700 13px "Readex Pro";width:auto;padding:0 10px;border:1.5px solid rgba(255,255,255,.45)!important;height:32px;border-radius:10px}
+[dir=ltr] .send svg{transform:none}
+[dir=ltr] #prevD svg,[dir=ltr] #nextD svg{transform:scaleX(-1)}
