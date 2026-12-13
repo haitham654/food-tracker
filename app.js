@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=13';
+import * as P from './plan.js?v=14';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -90,9 +90,25 @@ async function flush() {
   }
   syncing = false; renderSync(); if (!outbox.length) renderDiary();
 }
+function paintSets() {
+  const st = $('saveSt'); if (!st) return;
+  const day = today(), pend = outbox.filter(o => o.t === 'workout_sets' && (o.row || o.match).day === day);
+  let nDone = 0, nPend = 0;
+  document.querySelectorAll('#wkList .set.done').forEach(row => {
+    const ex = P.WORKOUTS[wkDay].ex[+row.dataset.ex][0], sn = +row.dataset.s;
+    const p = pend.some(o => (o.row || o.match).exercise === ex && (o.row || o.match).set_no === sn);
+    row.classList.toggle('pend', p); row.querySelector('.ck').textContent = p ? '⏳' : '☁✓';
+    nDone++; if (p) nPend++;
+  });
+  document.querySelectorAll('#wkList .set:not(.done)').forEach(row => { row.classList.remove('pend'); row.querySelector('.ck').textContent = '✓'; });
+  st.hidden = !nDone;
+  st.className = 'save-st ' + (nPend ? 'warn' : 'ok');
+  st.textContent = nPend ? `⏳ ${nPend} جولة ما انحفظت للحين${lastErr ? ' (تأكد من النت، بتنحفظ لحالها لما يرجع)' : '…'}` : `✅ كل جولاتك اليوم محفوظة (${nDone} جولة)`;
+}
 function renderSync() {
   const s = $('sync');
   s.classList.toggle('pend', !!outbox.length);
+  paintSets();
   s.title = outbox.length ? `بانتظار الحفظ (${outbox.length})` + (lastErr ? ': ' + (lastErr.message || lastErr) : '') : 'كل شي محفوظ';
 }
 function reapplyOutbox() {
@@ -420,7 +436,7 @@ function renderWorkout() {
   document.querySelectorAll('#energy button').forEach(b => b.classList.toggle('on', (b.dataset.e === 'short') === short));
   const head = document.querySelector('.wk-head');
   if (w.rest) {
-    head.hidden = true; $('timer').hidden = true;
+    head.hidden = true; $('timer').hidden = true; $('saveSt').hidden = true;
     $('wkList').innerHTML = `<div class="card rest-day"><b>😴</b><h2>${w.d}: راحة</h2><p class="mute">استرجاع العضل يصير بالراحة.</p></div>`;
     $('wkTips').innerHTML = w.tips.map(t => `<li>${esc(t)}</li>`).join(''); return;
   }
@@ -442,7 +458,7 @@ function renderWorkout() {
       <div class="sets"><div class="set-h"><span>#</span><span>الوزن كجم</span><span>العدات</span><span></span></div>${rows}</div></div>`;
   }).join('') + (isToday ? '' : `<p class="mute sm center">الجولات اللي تشيكها تنحفظ بتاريخ اليوم.</p>`);
   $('wkTips').innerHTML = w.tips.map(t => `<li>${esc(t)}</li>`).join('');
-  wkProg();
+  wkProg(); paintSets();
 }
 function wkProg() {
   const w = P.WORKOUTS[wkDay]; if (w.rest) return;
@@ -474,7 +490,7 @@ $('wkList').addEventListener('click', e => {
     queue({ op: 'upsert', t: 'workout_sets', row: rowD, conflict: 'user_id,day,exercise,set_no' });
     row.classList.add('done'); startTimer(ex[3]);
   }
-  persist(); wkProg();
+  persist(); wkProg(); paintSets();
 });
 // تعديل الوزن/العدات بعد ما تشيك الجولة ينحفظ بعد
 $('wkList').addEventListener('change', e => {
@@ -655,6 +671,7 @@ async function pullInbox() {
     for (const o of fresh) {
       if (o.t === 'food_entries') { queue({ op: 'upsert', t: 'food_entries', row: { ...o.row, user_id: user.id } }); n++; }
       else if (o.t === 'weights') queue({ op: 'upsert', t: 'weights', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
+      else if (o.t === 'workout_sets') queue({ op: 'upsert', t: 'workout_sets', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day,exercise,set_no' });
       else if (o.t === 'water') queue({ op: 'upsert', t: 'water', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
       else if (o.t === 'delete') queue({ op: 'delete', t: o.table, match: { ...o.match, user_id: user.id } });
       done.add(o.id);
