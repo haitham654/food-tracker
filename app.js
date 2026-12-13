@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=12';
+import * as P from './plan.js?v=13';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -479,7 +479,12 @@ $('wkList').addEventListener('click', e => {
 // تعديل الوزن/العدات بعد ما تشيك الجولة ينحفظ بعد
 $('wkList').addEventListener('change', e => {
   const inp = e.target.closest('.kg,.reps'); if (!inp) return;
-  const row = inp.closest('.set'); if (!row.classList.contains('done')) return;
+  const row = inp.closest('.set');
+  if (!row.classList.contains('done')) {
+    // إذا عبّى الوزن والعدات، نحفظها على طول كأنه شيّك
+    if (row.querySelector('.kg').value !== '' && row.querySelector('.reps').value !== '') row.querySelector('.ck').click();
+    return;
+  }
   const ex = P.WORKOUTS[wkDay].ex[+row.dataset.ex], set_no = +row.dataset.s, day = today();
   const a = cache.sets[day] ||= [], r = a.find(x => x.exercise === ex[0] && x.set_no === set_no); if (!r) return;
   const kgV = row.querySelector('.kg').value, rV = row.querySelector('.reps').value;
