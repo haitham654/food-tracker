@@ -161,6 +161,8 @@ export function T(s) {
   if (!core || !/[؀-ۿ]/.test(core)) return s;
   if (D[core] != null) return lead + D[core] + trail;
   for (const [re, fn] of PAT) { const m = core.match(re); if (m) { const r = fn(...m); if (r != null) return lead + r + trail; } }
+  const em = core.match(/^([^\u0600-\u06FF\w~+(]+)(.+?)([^\u0600-\u06FF\w.)%؟?]*)$/u) || core.match(/^()(.+?)([^\u0600-\u06FF\w.)%؟?]+)$/u);
+  if (em && em[2] !== core) { const r = T(em[2]); if (r !== em[2]) return lead + em[1] + r + em[3] + trail; }
   return s;
 }
 
