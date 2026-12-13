@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=10';
+import * as P from './plan.js?v=11';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -620,7 +620,8 @@ let pulling = false;
 async function pullInbox() {
   if (pulling || !user) return; pulling = true;
   try {
-    const meta = user.user_metadata || {};
+    const { data: { user: u } } = await sb.auth.getUser();
+    const meta = u?.user_metadata || {};
     let k = localStorage.getItem('ft-inbox-key') || meta.inbox_key;
     if (!k) return;
     if (meta.inbox_key !== k) await sb.auth.updateUser({ data: { inbox_key: k } });
@@ -630,7 +631,6 @@ async function pullInbox() {
     const { iv, ct } = await res.json();
     const ck = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
     const box = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, ck, b64(ct))));
-    const { data: { user: u } } = await sb.auth.getUser();
     const done = new Set(u?.user_metadata?.inbox_done || []);
     const fresh = (box.ops || []).filter(o => !done.has(o.id));
     if (!fresh.length) return;
@@ -648,7 +648,8 @@ async function pullInbox() {
     toast(`تمت إضافة ${fresh.length} سجل من Claude`);
   } catch (e) { console.warn('inbox', e); } finally { pulling = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pullInbox(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { pullInbox(); load().then(render).catch(() => {}); } });
+setInterval(() => { if (!document.hidden && user) pullInbox(); }, 60000);
 // ---------- الدخول ----------
 $('authF').addEventListener('submit', async e => {
   e.preventDefault(); $('aErr').textContent = '';
