@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
@@ -56,8 +56,11 @@
   </header>
 
   <main>
+    <!-- الرئيسية -->
+    <section class="page" id="pg-home"><div id="homeBody"></div></section>
+
     <!-- اليوميات -->
-    <section class="page" id="pg-diary">
+    <section class="page" id="pg-diary" hidden>
       <div class="card summary">
         <div class="card-h"><h2>السعرات</h2><span class="mute sm">الباقي = الهدف − الأكل</span></div>
         <div class="sum-row">
@@ -169,7 +172,8 @@
   </main>
 
   <nav class="tabbar">
-    <button data-tab="diary" class="on"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 8h6M9 12h6"/></svg>اليوميات</button>
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>الرئيسية</button>
+    <button data-tab="diary"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 8h6M9 12h6"/></svg>اليوميات</button>
     <button data-tab="workout"><svg viewBox="0 0 24 24"><path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/></svg>التمرين</button>
     <button data-tab="weight"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 016 0M12 10l1.5-2"/></svg>الوزن</button>
     <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>التقدم</button>
@@ -234,6 +238,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=14';
+import * as P from './plan.js?v=15';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'setup', 'auth', 'app'].forEach(s => $(s).hidden = s !== id);
@@ -61,7 +61,7 @@ if (!url || !key) {
 const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
 
 // ---------- الحالة ----------
-let user = null, sel = today(), tab = 'diary';
+let user = null, sel = today(), tab = 'home';
 const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: {} });
 cache.sets ||= {}; cache.water ||= {};
 cache.goals = { kcal: 2000, protein: 150, carbs: 200, fat: 65, ...cache.goals };
@@ -194,7 +194,7 @@ function renderHeader() {
   $('nextD').disabled = sel >= t;
   const dateNav = tab === 'diary';
   $('prevD').style.visibility = $('nextD').style.visibility = dateNav ? 'visible' : 'hidden';
-  if (!dateNav) $('dateL').textContent = { workout: 'التمرين', weight: 'الوزن', progress: 'التقدم', plan: 'خطتي', more: 'حسابي' }[tab];
+  if (!dateNav) $('dateL').textContent = { home: 'الرئيسية', workout: 'التمرين', weight: 'الوزن', progress: 'التقدم', plan: 'خطتي', more: 'حسابي' }[tab];
 }
 
 function renderDiary() {
@@ -284,6 +284,86 @@ function renderProgress() {
   $('goalLineL').textContent = `الخط = هدفك ${n(g.kcal)}`;
 }
 
+
+// ---------- الرئيسية ----------
+function streakDays() {
+  let d = today(), c = 0;
+  if (!(cache.entries[d] || []).length) d = shift(d, -1);
+  while ((cache.entries[d] || []).length) { c++; d = shift(d, -1); }
+  return c;
+}
+function spark(vals, w = 280, h = 64) {
+  if (vals.length < 2) return '';
+  const mn = Math.min(...vals) - 0.3, mx = Math.max(...vals) + 0.3, X = i => i / (vals.length - 1) * w, Y = v => h - (v - mn) / (mx - mn) * h;
+  const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h + 6}" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pri)" stop-opacity=".25"/><stop offset="1" stop-color="var(--pri)" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h + 6} ${pts} ${w},${h + 6}" fill="url(#sg)" stroke="none"/><polyline points="${pts}" stroke="var(--pri)" stroke-width="2.5" fill="none"/><circle cx="${X(vals.length - 1)}" cy="${Y(vals[vals.length - 1])}" r="4.5" fill="var(--pri)" stroke="var(--card)" stroke-width="2"/></svg>`;
+}
+function renderHome() {
+  const g = G(), t = today(), items = cache.entries[t] || [], s = sumOf(items), now = new Date(), h = now.getHours();
+  const left = g.kcal - s.k, pLeft = g.protein - s.p;
+  const hi = h < 12 ? 'صباح الخير' : h < 18 ? 'هلا والله' : 'مساء الخير';
+  // التمرين
+  const w = P.WORKOUTS[now.getDay()], done = cache.sets[t] || [];
+  let wt = 0, wd = 0; if (!w.rest) w.ex.forEach(e => { wt += e[1]; wd += done.filter(x => x.exercise === e[0] && x.set_no <= e[1]).length; });
+  // الوزن
+  const wk = Object.keys(cache.weights).sort(), wv = wk.map(k => cache.weights[k]);
+  const last = wv[wv.length - 1], first = wv[0];
+  const wkAgo = wk.filter(k => k <= shift(t, -7)).pop(), d7 = wkAgo ? last - cache.weights[wkAgo] : null;
+  // الأسبوع
+  const days = Array.from({ length: 7 }, (_, i) => shift(t, i - 6)), sums = days.map(d => sumOf(cache.entries[d] || []));
+  const logged = sums.filter(x => x.k > 0), avg = logged.length ? logged.reduce((a, x) => a + x.k, 0) / logged.length : 0;
+  const onT = sums.filter(x => x.k > 0 && x.k <= g.kcal + 100 && x.p >= g.protein * 0.85).length;
+  const mx = Math.max(g.kcal * 1.2, ...sums.map(x => x.k));
+  const streak = streakDays();
+  // الوجبة الجاية
+  const nm = h < 11 ? 'b' : h < 16 ? 'l' : h < 21 ? 'd' : 's';
+  const opts = PLAN.filter(x => x.meal === nm && x.kcal <= Math.max(150, left + 50)).sort((a, b) => b.protein / b.kcal - a.protein / a.kcal);
+  const sug = opts[0];
+  const cups = cache.water[t] || 0;
+  const fr = Math.min(1, s.k / g.kcal), C = RING_C(70);
+  const tip = left < 0 ? 'تعديت هدفك اليوم شوي، عادي. بكرة يوم جديد، والمهم الاستمرار 💪'
+    : pLeft > 40 && h >= 15 ? `باقي لك ${n(pLeft)} جم بروتين. خل الوجبة الجاية بروتين عالي.`
+    : left < 250 ? 'قربت توصل هدفك، لو جعت خذ شي خفيف مثل زبادي يوناني.'
+    : 'ماشي صح 👌 كمّل على نفس الرتم.';
+  $('homeBody').innerHTML = `
+  <div class="hero">
+    <div class="hero-top"><div><div class="hi">${hi} 👋</div><div class="hd">${DAYS[now.getDay()]}، ${now.getDate()} ${MONTHS[now.getMonth()]}</div></div>
+      <div class="streak" title="أيام متتالية سجّلت فيها أكلك">🔥 <b>${streak}</b><span>يوم</span></div></div>
+    <div class="hero-main">
+      <div class="big-ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" class="bt"/><circle cx="80" cy="80" r="70" class="ba ${left < 0 ? 'over' : ''}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - fr)}"/></svg>
+        <div class="br-in"><b>${n(Math.abs(left))}</b><span>${left >= 0 ? 'سعرة باقية' : 'سعرة زيادة'}</span></div></div>
+      <div class="hero-stats">
+        <div><span>أكلت</span><b>${n(s.k)}</b></div><div><span>الهدف</span><b>${n(g.kcal)}</b></div>
+        <div><span>بروتين</span><b>${n(s.p)}<small>/${n(g.protein)}</small></b></div>
+      </div>
+    </div>
+    <div class="mbars">${[['بروتين', s.p, g.protein, 'var(--pro)'], ['كارب', s.c, g.carbs, 'var(--carb)'], ['دهون', s.f, g.fat, 'var(--fat)']].map(([l, v, gl, c]) => `<div class="mb"><div class="mb-h"><span>${l}</span><b>${n(v)} / ${n(gl)} جم</b></div><div class="mb-t"><i style="width:${Math.min(100, v / gl * 100)}%;background:${c}"></i></div></div>`).join('')}</div>
+  </div>
+  <div class="tip">💡 ${tip}</div>
+  <div class="hgrid">
+    <button class="card hc go" data-go="workout"><div class="hc-h"><span class="ic">🏋️</span>تمرين اليوم</div>
+      ${w.rest ? `<b class="hc-big">راحة 😴</b><span class="mute sm">استرجع وارتاح</span>` : `<b class="hc-big">${esc(w.n)}</b><div class="mb-t"><i style="width:${wt ? wd / wt * 100 : 0}%;background:var(--ok)"></i></div><span class="mute sm">${wd ? `${wd} من ${wt} جولة` : `${wt} جولة، يلا نبدأ`}</span>`}</button>
+    <div class="card hc"><div class="hc-h"><span class="ic">💧</span>الماي</div><b class="hc-big">${cups}<small> / 9 علب</small></b>
+      <div class="drops">${Array.from({ length: 9 }, (_, i) => `<i class="${i < cups ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="mini" id="hWater">+ علبة</button></div>
+    <button class="card hc go" data-go="weight"><div class="hc-h"><span class="ic">⚖️</span>الوزن</div>
+      ${last ? `<b class="hc-big">${n1(last)}<small> كجم</small></b><span class="chg ${d7 != null && d7 <= 0 ? 'good' : 'bad'}">${d7 != null ? (d7 <= 0 ? '▼ ' : '▲ ') + n1(Math.abs(d7)) + ' هالأسبوع' : 'سجّل كل يوم الصبح'}</span>${first != null && wv.length > 1 ? `<span class="mute sm">من البداية: ${last - first <= 0 ? '−' : '+'}${n1(Math.abs(last - first))} كجم</span>` : ''}` : `<b class="hc-big">—</b><span class="mute sm">سجّل وزنك الصبح</span>`}</button>
+    <button class="card hc go" data-go="diary"><div class="hc-h"><span class="ic">🍽️</span>${MEAL_NAME[nm]} الجاي</div>
+      ${sug ? `<b class="hc-mid">${esc(sug.name)}</b><span class="mute sm">${n(sug.kcal)} سعرة · ${n(sug.protein)} جم بروتين</span>` : `<b class="hc-mid">شي خفيف</b><span class="mute sm">باقي ${n(Math.max(0, left))} سعرة</span>`}</button>
+  </div>
+  <div class="card wk7"><div class="card-h"><h2>آخر ٧ أيام</h2><span class="mute sm">متوسط ${n(avg)} · ضمن الهدف ${onT}/7</span></div>
+    <div class="w7">${days.map((d, i) => `<div class="w7c ${d === t ? 'today' : ''}"><i style="height:${Math.max(4, sums[i].k / mx * 90)}px" class="${sums[i].k > g.kcal + 100 ? 'ov' : sums[i].k ? 'okk' : ''}"></i><span>${DAYS_S[parse(d).getDay()]}</span></div>`).join('')}<div class="w7g" style="bottom:${22 + g.kcal / mx * 90}px"></div></div></div>
+  ${wv.length > 1 ? `<button class="card wtrend go" data-go="weight"><div class="card-h"><h2>اتجاه الوزن</h2><span class="mute sm">${wv.length} قياس</span></div>${spark(wv.slice(-30))}</button>` : ''}
+  <div class="qa"><button data-go="diary" class="go">🍳 سجّل أكل</button><button data-go="workout" class="go">💪 ابدأ التمرين</button><button data-go="weight" class="go">⚖️ سجّل وزن</button></div>`;
+}
+$('homeBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (b) { if (b.dataset.go === 'diary') sel = today(); return setTab(b.dataset.go); }
+  if (e.target.closest('#hWater')) {
+    const t = today(), v = Math.min(9, (cache.water[t] || 0) + 1); cache.water[t] = v;
+    queue({ op: 'upsert', t: 'water', row: { user_id: user.id, day: t, cups: v }, conflict: 'user_id,day' }); persist(); renderHome(); toast('💧 تمام، ' + v + ' علب');
+  }
+});
+
 function renderMore() {
   const g = G();
   $('gK').value = g.kcal; $('gP').value = g.protein; $('gC').value = g.carbs; $('gF').value = g.fat;
@@ -292,7 +372,7 @@ function renderMore() {
 
 function render() {
   renderHeader(); renderSync();
-  ({ diary: renderDiary, workout: renderWorkout, weight: renderWeight, progress: renderProgress, plan: renderPlan, more: renderMore })[tab]();
+  ({ home: renderHome, diary: renderDiary, workout: renderWorkout, weight: renderWeight, progress: renderProgress, plan: renderPlan, more: renderMore })[tab]();
 }
 
 // ---------- التبويبات والتاريخ ----------
