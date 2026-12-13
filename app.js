@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import * as P from './plan.js?v=17';
-import { initI18n, setLang, lang, T } from './i18n.js?v=18';
+import { initI18n, setLang, lang, T } from './i18n.js?v=19';
 
 const $ = id => document.getElementById(id);
 initI18n();

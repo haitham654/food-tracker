@@ -152,6 +152,7 @@ const PAT = [
   [new RegExp(`^✅ كل جولاتك اليوم محفوظة \\(${NUM} جولة\\)$`), (_, a) => `✅ All your sets today are saved (${a} sets)`],
   [new RegExp(`^بانتظار الحفظ \\(${NUM}\\)(.*)$`), (_, a, r) => `Waiting to save (${a})${r}`],
   [/^ما قدرت (أدخل|أتحقق|تغيرت): (.*)$/, (_, v, m) => `Error: ${m}`], [/^ما تغيرت: (.*)$/, (_, m) => `Not changed: ${m}`],
+  [/^(\d+) جولات × (.+) · راحة (.+)$/, (_, a, b, c) => `${a} sets × ${b} · rest ${c}`],
   [/^(.+) · (.+)$/, (_, a, b) => (D[a] || D[b]) ? `${tw(a)} · ${tw(b)}` : null],
 ];
 
@@ -176,13 +177,13 @@ function trNode(node) {
     const out = T(src);
     if (out !== node.nodeValue) { orig.set(node, { ar: src, en: out }); node.nodeValue = out; }
   } else if (node.nodeType === 1) {
-    if (SKIP.has(node.nodeName)) return;
     for (const a of ATTRS) if (node.hasAttribute?.(a)) {
       const k = 'data-ar-' + a, cur = node.getAttribute(a);
       const src = node.getAttribute(k + '-en') === cur ? node.getAttribute(k) : cur;
       const out = T(src);
       if (out !== cur) { node.setAttribute(k, src); node.setAttribute(k + '-en', out); node.setAttribute(a, out); }
     }
+    if (SKIP.has(node.nodeName)) return;
     for (const c of node.childNodes) trNode(c);
   }
 }
