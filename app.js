@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import * as P from './plan.js?v=20';
-import { initI18n, setLang, lang, T } from './i18n.js?v=20';
+import { initI18n, setLang, lang, T } from './i18n.js?v=21';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -361,14 +361,23 @@ function renderHome() {
       ${sug ? `<b class="hc-mid">${esc(sug.name)}</b><span class="mute sm">${n(sug.kcal)} سعرة · ${n(sug.protein)} جم بروتين</span>` : `<b class="hc-mid">شي خفيف</b><span class="mute sm">باقي ${n(Math.max(0, left))} سعرة</span>`}</button>
   </div>
   <div class="hgrid">
-    <div class="card hc"><div class="hc-h"><span class="ic">👟</span>الخطوات</div>${hs.steps != null ? `<b class="hc-big">${n(hs.steps)}</b><div class="mb-t"><i style="width:${Math.min(100, hs.steps / 8000 * 100)}%;background:${hs.steps >= 8000 ? 'var(--ok)' : '#f59e0b'}"></i></div><span class="mute sm">${hs.steps >= 8000 ? '✅ وصلت هدف 8,000' : `باقي ${n(8000 - hs.steps)} خطوة`}${hs.day !== t ? ' · ' + DAYS[parse(hs.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 8,000 خطوة</span>`}</div>
-    <div class="card hc"><div class="hc-h"><span class="ic">😴</span>النوم</div>${hz.sleep != null ? `<b class="hc-big">${Math.floor(hz.sleep / 60)}<small>س</small> ${hz.sleep % 60}<small>د</small></b><div class="mb-t"><i style="width:${Math.min(100, hz.sleep / 420 * 100)}%;background:${hz.sleep >= 420 ? 'var(--ok)' : '#8b5cf6'}"></i></div><span class="mute sm">${hz.sleep >= 420 ? '✅ نوم كافي' : `أقل من 7 ساعات بـ ${n(420 - hz.sleep)} د`}${hz.day !== t ? ' · ' + DAYS[parse(hz.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 7 ساعات</span>`}</div>
+    <div class="card hc"><div class="hc-h"><span class="ic">👟</span>الخطوات</div>${hs.steps != null ? `<b class="hc-big">${n(hs.steps)}</b><div class="mb-t"><i style="width:${Math.min(100, hs.steps / 8000 * 100)}%;background:${hs.steps >= 8000 ? 'var(--ok)' : '#f59e0b'}"></i></div><span class="mute sm">${hs.steps >= 8000 ? '✅ وصلت هدف 8,000' : `باقي ${n(8000 - hs.steps)} خطوة`}${hs.day !== t ? ' · ' + DAYS[parse(hs.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 8,000 خطوة</span>`}<form class="hin" data-h="steps"><input type="number" inputmode="numeric" min="0" max="100000" placeholder="خطوات اليوم" value="${(cache.health[t] || {}).steps ?? ''}"><button>حفظ</button></form></div>
+    <div class="card hc"><div class="hc-h"><span class="ic">😴</span>النوم</div>${hz.sleep != null ? `<b class="hc-big">${Math.floor(hz.sleep / 60)}<small>س</small> ${hz.sleep % 60}<small>د</small></b><div class="mb-t"><i style="width:${Math.min(100, hz.sleep / 420 * 100)}%;background:${hz.sleep >= 420 ? 'var(--ok)' : '#8b5cf6'}"></i></div><span class="mute sm">${hz.sleep >= 420 ? '✅ نوم كافي' : `أقل من 7 ساعات بـ ${n(420 - hz.sleep)} د`}${hz.day !== t ? ' · ' + DAYS[parse(hz.day).getDay()] : ''}</span>` : `<b class="hc-big">—</b><span class="mute sm">الهدف 7 ساعات</span>`}<form class="hin" data-h="sleep"><input type="number" inputmode="decimal" step="0.25" min="0" max="16" placeholder="ساعات نوم البارحة" value="${(cache.health[t] || {}).sleep != null ? r1(cache.health[t].sleep / 60) : ''}"><button>حفظ</button></form></div>
   </div>
   <div class="card wk7"><div class="card-h"><h2>آخر ٧ أيام</h2><span class="mute sm">متوسط ${n(avg)} · ضمن الهدف ${onT}/7</span></div>
     <div class="w7">${days.map((d, i) => `<div class="w7c ${d === t ? 'today' : ''}"><i style="height:${Math.max(4, sums[i].k / mx * 90)}px" class="${sums[i].k > g.kcal + 100 ? 'ov' : sums[i].k ? 'okk' : ''}"></i><span>${DAYS_S[parse(d).getDay()]}</span></div>`).join('')}<div class="w7g" style="bottom:${22 + g.kcal / mx * 90}px"></div></div></div>
   ${wv.length > 1 ? `<button class="card wtrend go" data-go="weight"><div class="card-h"><h2>اتجاه الوزن</h2><span class="mute sm">${wv.length} قياس</span></div>${spark(wv.slice(-30))}</button>` : ''}
   <div class="qa"><button data-go="diary" class="go">🍳 سجّل أكل</button><button data-go="workout" class="go">💪 ابدأ التمرين</button><button data-go="weight" class="go">⚖️ سجّل وزن</button></div>`;
 }
+$('homeBody').addEventListener('submit', e => {
+  const f = e.target.closest('.hin'); if (!f) return; e.preventDefault();
+  const v = parseFloat(f.querySelector('input').value), t = today();
+  if (!(v >= 0)) { toast('اكتب رقم صحيح'); return; }
+  const row = { user_id: user.id, day: t };
+  if (f.dataset.h === 'steps') row.steps = Math.min(100000, Math.round(v)); else row.sleep_min = Math.min(960, Math.round(v * 60));
+  const h = cache.health[t] ||= {}; if (row.steps != null) h.steps = row.steps; if (row.sleep_min != null) h.sleep = row.sleep_min;
+  queue({ op: 'upsert', t: 'health_daily', row, conflict: 'user_id,day' }); persist(); renderHome(); toast('انحفظ ✓');
+});
 $('homeBody').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { if (b.dataset.go === 'diary') sel = today(); return setTab(b.dataset.go); }
   if (e.target.closest('#hWater')) {

@@ -52,7 +52,7 @@ const D = {
   'تعديت هدفك اليوم شوي، عادي. بكرة يوم جديد، والمهم الاستمرار 💪': 'A bit over today, no problem. Tomorrow’s a new day; consistency is what counts 💪',
   'قربت توصل هدفك، لو جعت خذ شي خفيف مثل زبادي يوناني.': 'Almost at your goal. If you’re hungry, have something light like Greek yogurt.',
   'ماشي صح 👌 كمّل على نفس الرتم.': 'On track 👌 keep it up.',
-  'الخطوات': 'Steps', 'النوم': 'Sleep', '✅ وصلت هدف 8,000': '✅ Hit your 8,000 goal', 'الهدف 8,000 خطوة': 'Goal: 8,000 steps', '✅ نوم كافي': '✅ Enough sleep', 'الهدف 7 ساعات': 'Goal: 7 hours', 'س': 'h', 'د': 'm',
+  'الخطوات': 'Steps', 'خطوات اليوم': 'Today’s steps', 'ساعات نوم البارحة': 'Hours slept last night', 'اكتب رقم صحيح': 'Enter a valid number', 'انحفظ ✓': 'Saved ✓', 'النوم': 'Sleep', '✅ وصلت هدف 8,000': '✅ Hit your 8,000 goal', 'الهدف 8,000 خطوة': 'Goal: 8,000 steps', '✅ نوم كافي': '✅ Enough sleep', 'الهدف 7 ساعات': 'Goal: 7 hours', 'س': 'h', 'د': 'm',
   // ---- quick foods (plan) ----
   'فطور البيض (3 بيض + بياض + بطاطس + كوسا)': 'Egg breakfast (3 eggs + whites + potato + zucchini)', 'شيكر الشوفان (شوفان + موزة + سكوب + شيا)': 'Oat shake (oats + banana + scoop + chia)',
   'غدا رز 150 + دجاج 150 + سلطة': 'Lunch: rice 150 + chicken 150 + salad', 'غدا المطعم المصري': 'Egyptian restaurant lunch', '3 تمرات + قهوة': '3 dates + coffee', 'سطلة الدجاج': 'Chicken salad bowl',
