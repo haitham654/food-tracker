@@ -146,6 +146,8 @@ const PAT = [
   [new RegExp(`^${NUM} سعرة · بروتين ${NUM} جم$`), (_, a, b) => `${a} kcal · protein ${b} g`],
   [/^ما لقيت "(.*)". أضفه من "أكل جديد".$/, (_, q) => `No match for "${q}". Add it under "New food".`],
   [new RegExp(`^${DM}: راحة$`), (_, w) => `${tw(w)}: rest`],
+  [/^([\d.]+) كجم × (\d+)$/, (_, k, r) => `${k} kg × ${r}`],
+  [/^([\d.]+) كجم$/, (_, k) => `${k} kg`],
   [/^آخر مرة \((.+)\): (.+)$/, (_, d, s) => `Last time (${d}): ${s}`],
   [new RegExp(`^انحفظ ${NUM} كجم ✓$`), (_, a) => `Saved ${a} kg ✓`], [new RegExp(`^تحذف وزن ${NUM} كجم؟$`), (_, a) => `Delete weight ${a} kg?`],
   [new RegExp(`^تمت إضافة ${NUM} سجل من Claude$`), (_, a) => `Added ${a} entries from Claude`],
