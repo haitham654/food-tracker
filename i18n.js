@@ -1,6 +1,6 @@
 // English / Arabic switch. Arabic is the source language; English is applied by
 // translating text nodes and a few attributes in the page (exact strings + patterns).
-import * as P from './plan.js?v=26';
+import * as P from './plan.js?v=29';
 
 export let lang = localStorage.getItem('ft-lang') === 'en' ? 'en' : 'ar';
 
@@ -101,7 +101,7 @@ const D = {
   'إحماء الكتف 5 دقايق: باند بول أبارت 2×15، دوران خارجي بالكيبل 2×12 لكل يد، وجولتين خفاف من أول تمرين.': 'Shoulder warm-up, 5 min: band pull-aparts 2×15, cable external rotation 2×12 each arm, and 2 light sets of the first exercise.',
   'ظهر + باي': 'Back + biceps', 'أرجل': 'Legs', 'أكتاف': 'Shoulders', 'ذراع + بطن': 'Arms + abs', 'اختياري': 'Optional', 'راحة': 'Rest', 'صدر + تراي': 'Chest + triceps', 'ظهر + صدر علوي (اختياري، 45 دقيقة)': 'Back + upper chest (optional, 45 min)',
   'اسحب بالكوع مو باليد، وتخيل إنك تدخل الكوع في جيبك الخلفي.': 'Pull with the elbow, not the hand; imagine driving it into your back pocket.', 'انزل في السكوات لين الفخذ موازي على الأقل.': 'Squat until your thighs are at least parallel.', 'صوّر نفسك من الجنب في الديدلفت أول مرة.': 'Film yourself from the side on your first deadlift.',
-  'الأبرايت رو بالبار يقفل مفصل الكتف والكوع فوقه، وهذا أكثر وضع يضايق كتف معمول. رفرفة Y تشغّل نفس العضلة بأمان.': 'Barbell upright rows lock the shoulder with the elbow above it, the worst position for an operated shoulder. Cable Y raises hit the same muscle safely.',
+  'الأبرايت رو: امسك البار أعرض من الكتف، واسحبه قريب من جسمك لين مستوى الصدر بس، والكوع ما يطلع فوق الكتف. لو حسيت ضغط بالكتف خفّف الوزن أو بدّله برفرفة Y بالكيبل.': 'Upright row: grip wider than shoulders, pull close to your body to chest height only, elbows never above shoulders. Any shoulder pinch? Go lighter or swap for cable Y raises.',
   'ضغط الدامبل: الكوع قدام الجسم شوي، ولا تنزل تحت مستوى الأذن. أي ضغط بالمفصل؟ بدّله بلاندماين برس.': 'Dumbbell press: elbows slightly in front, don’t go below ear level. Any joint discomfort? Swap to landmine press.',
   'اختم بسير 15 دقيقة.': 'Finish with a 15-minute walk.', 'ابدأ بالباي والتراي وأنت فريش، وخل البطن آخر شي.': 'Start with biceps and triceps while fresh; abs last.', 'البطن يطلع لما تنزل الدهون، التمارين تقويه بس.': 'Abs show when body fat drops; training just strengthens them.',
   'بس في الأسابيع اللي طاقتك فيها عالية.': 'Only in weeks when your energy is high.', 'لو تعبان خله راحة بدون تأنيب ضمير.': 'If you’re tired, rest, no guilt.', 'يوم راحة ومتابعة أسبوعية: سجّل متوسط وزنك ومقاس خصرك.': 'Rest day and weekly check-in: log your average weight and waist.',
