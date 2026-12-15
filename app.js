@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=25';
+import * as P from './plan.js?v=26';
 import { initI18n, setLang, lang, T } from './i18n.js?v=23';
 
 const $ = id => document.getElementById(id);
@@ -812,7 +812,7 @@ async function checkUpdate() {
   try {
     const h = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text();
     const v = (h.match(/app\.js\?v=(\d+)/) || [])[1];
-    if (v && MY_V && v !== MY_V && !document.querySelector('input:focus')) location.replace(location.pathname + '?v=' + v);
+    if (v && MY_V && +v > +MY_V && !document.querySelector('input:focus')) location.replace(location.pathname + '?v=' + v);
   } catch { }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
