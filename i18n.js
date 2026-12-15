@@ -1,6 +1,6 @@
 // English / Arabic switch. Arabic is the source language; English is applied by
 // translating text nodes and a few attributes in the page (exact strings + patterns).
-import * as P from './plan.js?v=22';
+import * as P from './plan.js?v=23';
 
 export let lang = localStorage.getItem('ft-lang') === 'en' ? 'en' : 'ar';
 
@@ -93,7 +93,7 @@ const D = {
   'اللوح ورا وتحت': 'Shoulder blades back and down', 'قبل كل ضغط، والكتف ما يرتفع لأذنك.': 'Before every press, and keep the shoulder away from your ear.', 'مدى مريح': 'Comfortable range', 'انزل لين تحس بمط، مو لين يوجعك.': 'Go down until you feel a stretch, not pain.',
   'القاعدة': 'The rule', 'ألم حاد أو طقطقة مع ألم = وقّف وبدّل التمرين. لو تكرر، أخصائي علاج طبيعي.': 'Sharp pain, or clicking with pain = stop and swap the exercise. If it repeats, see a physiotherapist.',
   'ضغط بار خلف الرقبة': 'Behind-the-neck barbell press', 'ضغط دامبل جالس بكوع قدام شوي، أو لاندماين برس لو فيه ضغط': 'Seated dumbbell press, elbows slightly forward, or landmine press if it bothers you', 'بنش بار بكوع مفتوح': 'Barbell bench with flared elbows',
-  'دامبل بقبضة محايدة شوي، الكوع 45°': 'Dumbbells with a slightly neutral grip, elbows at 45°', 'ديبس': 'Dips', 'تفتيح كيبل أو بنش جهاز': 'Cable fly or machine press', 'رفرفة جانبي ثقيلة بأرجحة': 'Heavy swinging lateral raises', 'رفرفة كيبل خفيفة، اليد قدام الجسم شوي': 'Light cable laterals, hand slightly in front of the body',
+  'دامبل بقبضة محايدة شوي، الكوع 45°': 'Dumbbells with a slightly neutral grip, elbows at 45°', 'ديبس': 'Dips', 'تفتيح كيبل أو بنش جهاز': 'Cable fly or machine press', 'رفرفة جانبي ثقيلة بأرجحة': 'Heavy swinging lateral raises', 'رفرفة جانبي جهاز أو دامبل خفيف، اليد قدام الجسم شوي': 'Machine or light dumbbell laterals, hand slightly in front of the body',
   'أبرايت رو بالبار': 'Barbell upright row', 'رفرفة Y بالكيبل': 'Cable Y raise', 'كرياتين مونوهيدريت': 'Creatine monohydrate', '3–5 جم باليوم أي وقت. أكثر مكمل مدروس للقوة، ويساعدك تحافظ على أوزانك بالتنشيف.': '3–5 g a day, any time. The most studied supplement for strength; helps keep your lifts while cutting.',
   'وقّف': 'Stop', 'تأثيره على الدهون ضعيف جداً في الدراسات. وفّر فلوسه.': 'Very weak effect on fat in studies. Save your money.', 'البروتين والمغنيسيوم': 'Protein & magnesium', 'البروتين سكوبين باليوم كما في الخطة، والمغنيسيوم قبل النوم.': 'Protein: 2 scoops a day as planned; magnesium before bed.',
   'راجع': 'Review', 'الملتي ود والزنك وB12': 'Multi, zinc and B12', 'لو الملتي فيه زنك وفيتامين د كفاية ما تحتاج تكررها. تحليل دم سنوي يوضح وش تحتاج.': 'If your multi already has enough zinc and vitamin D, don’t double up. A yearly blood test shows what you need.',
