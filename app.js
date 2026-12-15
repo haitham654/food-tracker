@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import * as P from './plan.js?v=26';
-import { initI18n, setLang, lang, T } from './i18n.js?v=23';
+import { initI18n, setLang, lang, T } from './i18n.js?v=27';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -402,7 +402,17 @@ function setTab(t) {
   tab = t;
   document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'pg-' + tab);
-  scrollTo(0, 0); render();
+  scrollTo(0, 0); render(); savePos();
+}
+// ---------- حفظ مكانك في الصفحة (لما تطلع لبرنامج ثاني وترجع) ----------
+function savePos() { try { localStorage.setItem('ft-pos', JSON.stringify({ tab, y: Math.round(scrollY), t: Date.now() })); } catch { } }
+let posT; addEventListener('scroll', () => { clearTimeout(posT); posT = setTimeout(savePos, 250); }, { passive: true });
+addEventListener('pagehide', savePos);
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
+// تحديث بالخلفية بدون ما يرجعك فوق، وصفحة التمرين ما تنعاد أبداً وأنت فيها
+function softRender() {
+  if (tab === 'workout' || document.querySelector('input:focus,textarea:focus')) { renderHeader(); renderSync(); return; }
+  const y = scrollY; render(); scrollTo(0, y);
 }
 document.querySelector('.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
 $('gearB').addEventListener('click', () => setTab('more'));
@@ -742,10 +752,10 @@ $('expB').addEventListener('click', async () => {
 });
 
 window.addEventListener('online', flush);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { flush(); load().then(render).catch(() => { }); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { flush(); load().then(softRender).catch(() => { }); } });
 setInterval(flush, 30000);
 let lastDay = today();
-setInterval(() => { if (today() !== lastDay) { if (sel === lastDay) sel = today(); lastDay = today(); render(); } }, 60000);
+setInterval(() => { if (today() !== lastDay) { if (sel === lastDay) sel = today(); lastDay = today(); softRender(); } }, 60000);
 
 // ---------- صندوق الوارد (اللي يسجّله Claude من الشات) ----------
 const hk = location.hash.match(/k=([A-Za-z0-9_-]{43})/);
@@ -781,11 +791,11 @@ async function pullInbox() {
     }
     const keep = (box.ops || []).map(o => o.id).filter(id => done.has(id));
     await sb.auth.updateUser({ data: { inbox_done: keep } });
-    reapplyOutbox(); persist(); render();
+    reapplyOutbox(); persist(); softRender();
     toast(`تمت إضافة ${fresh.length} سجل من Claude`);
   } catch (e) { console.warn('inbox', e); } finally { pulling = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { pullInbox(); load().then(() => { if (tab !== 'workout') render(); }).catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pullInbox(); });
 setInterval(() => { if (!document.hidden && user) pullInbox(); }, 60000);
 // ---------- الدخول ----------
 $('authF').addEventListener('submit', async e => {
@@ -796,9 +806,11 @@ $('authF').addEventListener('submit', async e => {
 async function start(session) {
   user = session.user;
   if (LS('ft-user', null) !== user.id) { outbox = outbox.filter(o => (o.row?.user_id ?? user.id) === user.id); cache.entries = {}; cache.weights = {}; cache.quicks = []; SS('ft-user', user.id); }
-  show('app'); render();
+  const pos = LS('ft-pos', null), back = pos && Date.now() - pos.t < 3 * 3600e3;
+  if (back && pos.tab) { tab = pos.tab; document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab)); document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'pg-' + tab); }
+  show('app'); render(); if (back) scrollTo(0, pos.y);
   try { await load(); } catch { toast('أشتغل من النسخة المحلية، بيحفظ لما يرجع النت'); }
-  render(); flush(); pullInbox();
+  { const y = scrollY; render(); scrollTo(0, back && y < 5 ? pos.y : y); } flush(); pullInbox();
 }
 let started = false;
 sb.auth.onAuthStateChange((ev, session) => {
@@ -812,8 +824,16 @@ async function checkUpdate() {
   try {
     const h = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text();
     const v = (h.match(/app\.js\?v=(\d+)/) || [])[1];
-    if (v && MY_V && +v > +MY_V && !document.querySelector('input:focus')) location.replace(location.pathname + '?v=' + v);
+    if (v && MY_V && +v > +MY_V) { newV = v; showUpd(); }
   } catch { }
+}
+// ما نعيد تحميل الصفحة من نفسنا وأنت شغّال؛ يطلع زر صغير وتضغطه وقت ما تبي
+let newV = null;
+function showUpd() {
+  if ($('updB')) return;
+  const b = document.createElement('button'); b.id = 'updB'; b.className = 'upd-b'; b.textContent = '🔄 فيه تحديث جديد، اضغط';
+  b.onclick = () => { savePos(); location.replace(location.pathname + '?v=' + newV); };
+  document.body.appendChild(b);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 setTimeout(checkUpdate, 3000);

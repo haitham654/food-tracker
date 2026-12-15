@@ -38,7 +38,7 @@ const D = {
   'المدرب': 'Coach', 'المدرب 🤖': 'Coach 🤖', 'محادثة جديدة': 'New chat', 'إرسال': 'Send', 'قول لي وش أكلت، وزنك، تمرينك، أو اسألني…': 'Tell me what you ate, your weight, your workout, or ask me…',
   'يكتب': 'typing', 'أنا مدربك. قول لي وش أكلت أو وزنك أو تمرينك وأسجله لك وأقولك كم باقي، أو اسألني أي شي عن خطتك.': 'I’m your coach. Tell me what you ate, your weight or your workout and I’ll log it and tell you what’s left, or ask me anything about your plan.',
   // ---- toasts / messages ----
-  'انحذف': 'Deleted', 'انحذف من أكلاتي': 'Removed from my foods', 'انحفظ التعديل': 'Change saved', 'ما فيه نت': 'No internet', 'اكتب وزن صحيح': 'Enter a valid weight', 'انحفظت الأهداف ✓': 'Goals saved ✓',
+  'انحذف': 'Deleted', 'انحذف من أكلاتي': 'Removed from my foods', 'انحفظ التعديل': 'Change saved', '🔄 فيه تحديث جديد، اضغط': '🔄 New update, tap to load', 'ما فيه نت': 'No internet', 'اكتب وزن صحيح': 'Enter a valid weight', 'انحفظت الأهداف ✓': 'Goals saved ✓',
   'تغيرت كلمة المرور ✓': 'Password changed ✓', 'كلمة المرور الجديدة لازم 8 أحرف أو أكثر': 'New password must be 8+ characters', 'الجديدة وتأكيدها مو نفس الشي': 'The two new passwords don’t match',
   'الجديدة نفس الحالية': 'New password is the same as the current one', 'كلمة المرور الحالية غلط': 'Current password is wrong', 'كلمة المرور ضعيفة، جرب وحدة أقوى': 'Password too weak, try a stronger one', 'تأكد من النت وجرب مرة ثانية': 'Check your connection and try again',
   'يجهز النسخة…': 'Preparing backup…', 'ما قدرت أنزل النسخة، تأكد من النت': 'Couldn’t download the backup, check your connection', 'الإيميل أو كلمة المرور غلط': 'Wrong email or password',
