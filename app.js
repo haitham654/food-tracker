@@ -90,7 +90,13 @@ async function flush() {
   let i = 0; lastErr = null;
   while (i < outbox.length) {
     try { await runOp(outbox[i]); outbox.splice(i, 1); persist(); }
-    catch (e) { lastErr = e; console.warn('sync', e); if (missing(e)) { i++; continue; } break; }
+    catch (e) {
+      lastErr = e; console.warn('sync', e);
+      // خطأ من قاعدة البيانات (مو انقطاع نت): لا يوقف باقي الطابور، ونحاول فيه 5 مرات بعدين نشيله
+      if (missing(e)) { i++; continue; }
+      if (e?.code) { const op = outbox[i]; op.tries = (op.tries || 0) + 1; if (op.tries >= 5) { SS('ft-failed', [...LS('ft-failed', []), { op, err: e.message }].slice(-50)); outbox.splice(i, 1); persist(); } else i++; continue; }
+      break;
+    }
   }
   syncing = false; renderSync(); if (!outbox.length) renderDiary();
 }
@@ -115,6 +121,7 @@ function renderSync() {
   paintSets();
   s.title = outbox.length ? `بانتظار الحفظ (${outbox.length})` + (lastErr ? ': ' + (lastErr.message || lastErr) : '') : 'كل شي محفوظ';
 }
+function reapplyOne(op) { const o = outbox; outbox = [op]; try { reapplyOutbox(); } finally { outbox = o; } }
 function reapplyOutbox() {
   for (const op of outbox) {
     if (op.t === 'food_entries') {
@@ -777,23 +784,27 @@ async function pullInbox() {
     const { iv, ct } = await res.json();
     const ck = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
     const box = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, ck, b64(ct))));
-    const done = new Set(u?.user_metadata?.inbox_done || []);
+    // نسجّل العملية "منتهية" بس بعد ما تنحفظ فعلاً في قاعدة البيانات (مو بس في طابور الجهاز)
+    const DONE = 'inbox_ok', CUT = '2026-12-15';
+    const first = !Array.isArray(meta[DONE]);
+    const done = new Set(meta[DONE] || []);
+    const dayOf = o => (o.row || o.match || {}).day;
+    if (first) for (const o of box.ops || []) if (dayOf(o) && dayOf(o) < CUT) done.add(o.id);
     const fresh = (box.ops || []).filter(o => !done.has(o.id));
-    if (!fresh.length) return;
+    if (!fresh.length) { if (first) await sb.auth.updateUser({ data: { [DONE]: [...done] } }); return; }
+    const toOp = o => o.t === 'delete' ? { op: 'delete', t: o.table, match: { ...o.match, user_id: user.id } }
+      : { op: 'upsert', t: o.t, row: { ...o.row, user_id: user.id }, conflict: { weights: 'user_id,day', water: 'user_id,day', health_daily: 'user_id,day', workout_sets: 'user_id,day,exercise,set_no' }[o.t] };
     let n = 0;
     for (const o of fresh) {
-      if (o.t === 'food_entries') { queue({ op: 'upsert', t: 'food_entries', row: { ...o.row, user_id: user.id } }); n++; }
-      else if (o.t === 'weights') queue({ op: 'upsert', t: 'weights', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
-      else if (o.t === 'workout_sets') queue({ op: 'upsert', t: 'workout_sets', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day,exercise,set_no' });
-      else if (o.t === 'health_daily') queue({ op: 'upsert', t: 'health_daily', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
-      else if (o.t === 'water') queue({ op: 'upsert', t: 'water', row: { ...o.row, user_id: user.id }, conflict: 'user_id,day' });
-      else if (o.t === 'delete') queue({ op: 'delete', t: o.table, match: { ...o.match, user_id: user.id } });
-      done.add(o.id);
+      const op = toOp(o);
+      try { await runOp(op); done.add(o.id); n++; outbox = outbox.filter(x => !(x.t === op.t && x.row?.id && x.row.id === op.row?.id)); }
+      catch (e) { console.warn('inbox op', o.id, e); break; }
+      reapplyOne(op);
     }
     const keep = (box.ops || []).map(o => o.id).filter(id => done.has(id));
-    await sb.auth.updateUser({ data: { inbox_done: keep } });
-    reapplyOutbox(); persist(); softRender();
-    toast(`تمت إضافة ${fresh.length} سجل من Claude`);
+    await sb.auth.updateUser({ data: { [DONE]: keep } });
+    persist(); softRender();
+    if (n) toast(`تمت إضافة ${n} سجل من Claude`);
   } catch (e) { console.warn('inbox', e); } finally { pulling = false; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pullInbox(); });
