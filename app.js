@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import * as P from './plan.js?v=30';
-import { initI18n, setLang, lang, T } from './i18n.js?v=30';
+import { initI18n, setLang, lang, T } from './i18n.js?v=32';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -67,7 +67,7 @@ const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshTok
 // ---------- الحالة ----------
 let user = null, sel = today(), tab = 'home';
 const cache = LS('ft-cache', { entries: {}, weights: {}, quicks: [], goals: {} });
-cache.sets ||= {}; cache.water ||= {}; cache.health ||= {};
+cache.sets ||= {}; cache.water ||= {}; cache.health ||= {}; cache.body ||= {};
 cache.goals = { kcal: 2000, protein: 150, carbs: 200, fat: 65, ...cache.goals };
 let outbox = LS('ft-outbox', []);
 let syncing = false, lastErr = null;
@@ -241,6 +241,29 @@ function renderDiary() {
   $('dayTotals').innerHTML = [['السعرات', n(s.k)], ['بروتين', n(s.p) + ' جم'], ['كارب', n(s.c) + ' جم'], ['دهون', n(s.f) + ' جم']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 }
 
+function renderBody() {
+  const B = cache.body || {}, ds = Object.keys(B).sort(), last = ds.at(-1), b = last ? B[last] : {};
+  $('bWaist').textContent = b.waist != null ? n1(b.waist) : '—';
+  $('bFat').textContent = b.fat != null ? n1(b.fat) : '—';
+  const prevW = ds.slice(0, -1).reverse().find(d => B[d].waist != null), ch = $('bDelta');
+  if (prevW && b.waist != null) { const df = b.waist - B[prevW].waist; ch.hidden = false; ch.textContent = `${df > 0 ? '+' : ''}${n1(df)} سم`; ch.className = 'chip ' + (df <= 0 ? 'down' : 'up'); } else ch.hidden = true;
+  $('bList').innerHTML = ds.slice(-6).reverse().map(d => { const x = B[d]; return `<li><span>${parse(d).getDate()} ${MONTHS[parse(d).getMonth()]}</span><b>${x.waist != null ? n1(x.waist) + ' سم' : '—'}</b><b>${x.fat != null ? n1(x.fat) + '%' : '—'}</b>${x.fat_scale != null ? `<span class="mute sm">الميزان ${n1(x.fat_scale)}%</span>` : '<span></span>'}</li>`; }).join('');
+}
+async function saveBody(day, patch) {
+  const { data: { user: u } } = await sb.auth.getUser();
+  const body = { ...(u?.user_metadata?.body || {}) };
+  body[day] = { ...(body[day] || {}), ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v != null)) };
+  const { error } = await sb.auth.updateUser({ data: { body } });
+  if (error) throw error;
+  cache.body = body; persist();
+}
+$('bF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const w = parseFloat($('bWIn').value), f = parseFloat($('bFIn').value);
+  if (!(w > 0) && !(f > 0)) return toast('اكتب الخصر أو الدهون');
+  try { await saveBody(today(), { waist: w > 0 ? w : null, fat: f > 0 ? f : null }); $('bWIn').value = $('bFIn').value = ''; renderBody(); toast('انحفظ ✓'); }
+  catch { toast('ما انحفظ، تأكد من النت'); }
+});
 function renderWeight() {
   const W = cache.weights, days = Object.keys(W).sort();
   const last = days.at(-1);
@@ -253,6 +276,7 @@ function renderWeight() {
   else { chip.textContent = ''; chip.className = 'chip'; chip.hidden = true; }
   chip.hidden = !ref;
 
+  renderBody();
   // الرسم
   const pts = days.filter(d => d >= shift(today(), -30)), svg = $('wChart');
   if (pts.length < 2) svg.innerHTML = `<text x="160" y="85" text-anchor="middle">سجّل وزنك يومين أو أكثر عشان يطلع الرسم</text>`;
@@ -785,6 +809,7 @@ async function pullInbox() {
     const ck = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
     const box = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, ck, b64(ct))));
     // نسجّل العملية "منتهية" بس بعد ما تنحفظ فعلاً في قاعدة البيانات (مو بس في طابور الجهاز)
+    if (meta.body && JSON.stringify(meta.body) !== JSON.stringify(cache.body)) { cache.body = meta.body; persist(); if (tab === 'weight') renderBody(); }
     const DONE = 'inbox_ok', CUT = '2026-12-15';
     const first = !Array.isArray(meta[DONE]);
     const done = new Set(meta[DONE] || []);
@@ -796,6 +821,7 @@ async function pullInbox() {
       : { op: 'upsert', t: o.t, row: { ...o.row, user_id: user.id }, conflict: { weights: 'user_id,day', water: 'user_id,day', health_daily: 'user_id,day', workout_sets: 'user_id,day,exercise,set_no' }[o.t] };
     let n = 0;
     for (const o of fresh) {
+      if (o.t === 'body') { try { await saveBody(o.row.day, o.row); done.add(o.id); n++; } catch (e) { console.warn('inbox body', e); break; } continue; }
       const op = toOp(o);
       try { await runOp(op); done.add(o.id); n++; outbox = outbox.filter(x => !(x.t === op.t && x.row?.id && x.row.id === op.row?.id)); }
       catch (e) { console.warn('inbox op', o.id, e); break; }

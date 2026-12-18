@@ -353,3 +353,6 @@ details.card .in{padding:0 16px 16px;font-size:14.5px}
 .upd-b{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:#0a66c2;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ex h3 .exname{flex:1;min-width:0}
 .ex h3 .lastkg{flex:none;font:700 12.5px "Readex Pro";color:var(--pri);background:color-mix(in srgb,var(--pri) 12%,transparent);border-radius:8px;padding:3px 8px;white-space:nowrap}
+.b-now{display:flex;justify-content:space-around;margin:6px 0 10px}.b-now div{text-align:center}.b-now b{display:block;font:700 30px "Readex Pro"}.b-now span{color:var(--mute);font-size:13px}
+.b-form{display:flex;gap:8px}.b-form input{flex:1;min-width:0}
+.b-list{list-style:none;padding:0;margin:10px 0 4px}.b-list li{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.3fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}

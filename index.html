@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 
@@ -114,6 +114,17 @@
           <input type="number" id="wIn" inputmode="decimal" step="0.1" min="30" max="300" placeholder="وزن اليوم (كجم)" aria-label="الوزن">
           <button class="btn">حفظ</button>
         </form>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>📏 الخصر والدهون</h2><span class="chip" id="bDelta" hidden></span></div>
+        <div class="b-now"><div><b id="bWaist">—</b><span>سم خصر</span></div><div><b id="bFat">—</b><span>% دهون</span></div></div>
+        <form class="w-form b-form" id="bF">
+          <input type="number" id="bWIn" inputmode="decimal" step="0.5" min="40" max="200" placeholder="الخصر (سم)" aria-label="الخصر">
+          <input type="number" id="bFIn" inputmode="decimal" step="0.1" min="3" max="60" placeholder="الدهون %" aria-label="الدهون">
+          <button class="btn">حفظ</button>
+        </form>
+        <ul class="b-list" id="bList"></ul>
+        <p class="mute sm">قِس الخصر عند السرة الصبح قبل الأكل، مرة بالأسبوع تكفي.</p>
       </div>
       <div class="card">
         <div class="card-h"><h2>آخر 30 يوم</h2></div>
@@ -239,6 +250,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=32"></script>
 </body>
 </html>
