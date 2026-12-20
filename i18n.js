@@ -1,6 +1,6 @@
 // English / Arabic switch. Arabic is the source language; English is applied by
 // translating text nodes and a few attributes in the page (exact strings + patterns).
-import * as P from './plan.js?v=30';
+import * as P from './plan.js?v=33';
 
 export let lang = localStorage.getItem('ft-lang') === 'en' ? 'en' : 'ar';
 
