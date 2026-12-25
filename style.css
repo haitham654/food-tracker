@@ -356,3 +356,6 @@ details.card .in{padding:0 16px 16px;font-size:14.5px}
 .b-now{display:flex;justify-content:space-around;margin:6px 0 10px}.b-now div{text-align:center}.b-now b{display:block;font:700 30px "Readex Pro"}.b-now span{color:var(--mute);font-size:13px}
 .b-form{display:flex;gap:8px}.b-form input{flex:1;min-width:0}
 .b-list{list-style:none;padding:0;margin:10px 0 4px}.b-list li{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.3fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.rc summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;list-style:none}.rc summary::-webkit-details-marker{display:none}
+.rc-in{margin-top:8px;font-size:14px}.rc-in ul,.rc-in ol{margin:4px 0 10px;padding-inline-start:20px}.rc-in li{margin:2px 0}.rc-add{width:100%}
+.rc-cat{font-size:15px;margin:12px 2px 6px}.rc-cat:first-child{margin-top:0}

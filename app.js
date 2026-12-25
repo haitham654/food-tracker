@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import * as P from './plan.js?v=33';
-import { initI18n, setLang, lang, T } from './i18n.js?v=33';
+import * as P from './plan.js?v=35';
+import { initI18n, setLang, lang, T } from './i18n.js?v=35';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -709,6 +709,7 @@ function renderPlan() {
   $('planBody').innerHTML =
     `<p class="mute sm" style="margin:0 4px 10px">${esc(P.GOAL_LINE)}</p>` +
     `<div class="p-targets">${P.TARGETS.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` +
+    sec('👨‍🍳 اقتراحات طبخات', P.RECIPE_CATS.map(([c, ic]) => { const rs = P.RECIPES.map((r, i) => [r, i]).filter(([r]) => r[8] === c || (c.startsWith('سريع') && r[9])); return rs.length ? `<h3 class="rc-cat">${ic} ${c}</h3>` + rs.map(([r, i]) => `<details class="sub-card rc"><summary><b>${esc(r[0])}</b><span class="mute sm">${r[2]} سعرة · ${r[3]} جم بروتين</span></summary><div class="rc-in"><b class="sm">المقادير</b><ul>${r[6].map(x => `<li>${esc(x)}</li>`).join('')}</ul><b class="sm">الطريقة</b><ol>${r[7].map(x => `<li>${esc(x)}</li>`).join('')}</ol><button class="btn rc-add" data-rc="${i}">➕ سجّلها لليوم</button></div></details>`).join('') : ''; }).join('') + `<p class="note">الأرقام لحصة وحدة. اضغط "سجّلها لليوم" بعد ما تاكلها.</p>`, true) +
     sec('🏋️ جدول التمرين', `<table class="tbl">${P.WEEK_ORDER.map(i => `<tr><td>${P.WORKOUTS[i].d}</td><td>${esc(P.WORKOUTS[i].t || 'راحة')}</td></tr>`).join('')}</table><p class="note">تسجّل أوزانك وعداتك من صفحة التمرين تحت.</p>`, true) +
     sec('🍽 يوم أكل من أكلك', `<p class="mute">${esc(P.MEAL_NOTE)}</p><div class="tl">${P.MEAL_DAY.map(m => `<div class="it"><div class="tm">${m[0]}<small>${m[1]}</small></div><div>${esc(m[2])}<div class="k">~${m[3]} سعرة · ${m[4]} جم بروتين</div></div></div>`).join('')}</div><p class="note">${esc(P.DRINKS_NOTE)}</p>`) +
     sec('🥗 قوالب العشا', P.DINNERS.map(d => `<div class="sub-card"><b>${d[0]}</b><span class="mute sm">${d[1]}</span><div>${esc(d[2])}</div></div>`).join('') + `<p class="note">${esc(P.DINNER_NOTE)}</p>`) +
@@ -719,6 +720,7 @@ function renderPlan() {
     sec('📋 المتابعة كل جمعة', `<ul class="chk-list">${P.CHECKIN.list.map((c, i) => `<li><label><input type="checkbox" data-ck="${i}" ${ck[i] ? 'checked' : ''}>${c}</label></li>`).join('')}</ul><table class="tbl" style="margin-top:12px"><tr><td><b>اللي يصير</b></td><td><b>وش تسوي</b></td></tr>${P.CHECKIN.rules.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`) +
     `<p class="mute sm center" style="margin:14px 8px">${esc(P.DISCLAIMER)}</p>`;
   $('planBody').dataset.done = 1;
+  $('planBody').addEventListener('click', e => { const b = e.target.closest('[data-rc]'); if (!b) return; const r = P.RECIPES[+b.dataset.rc]; sel = today(); addFood({ name: r[0].replace(/\s*\S*\p{Extended_Pictographic}\S*$/u, '').trim(), kcal: r[2], protein: r[3], carbs: r[4], fat: r[5] }, r[1]); });
   $('planBody').addEventListener('change', e => { const c = e.target.closest('[data-ck]'); if (!c) return; const a = LS('ft-check', []); a[+c.dataset.ck] = c.checked; SS('ft-check', a); });
 }
 
