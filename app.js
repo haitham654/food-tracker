@@ -562,7 +562,7 @@ $('cups').addEventListener('click', e => {
 });
 
 // ---------- التمرين ----------
-let wkDay = new Date().getDay(), short = LS('ft-short', false);
+let wkDay = (o => o && o.d === new Date().toDateString() ? o.w : new Date().getDay())(LS('ft-wkday', null)), short = LS('ft-short', false);
 const exKey = name => name;
 function lastFor(name) {
   const t = today();
@@ -610,7 +610,7 @@ function wkProg() {
   w.ex.forEach((e, j) => { if (short && j > 2) return; t += e[1]; d += done.filter(x => x.exercise === e[0] && x.set_no <= e[1]).length; });
   $('wkDone').textContent = `${d} / ${t} جولة`; $('wkBar').style.width = (t ? d / t * 100 : 0) + '%';
 }
-$('wkDays').addEventListener('click', e => { const b = e.target.closest('[data-wd]'); if (b) { wkDay = +b.dataset.wd; renderWorkout(); } });
+$('wkDays').addEventListener('click', e => { const b = e.target.closest('[data-wd]'); if (b) { wkDay = +b.dataset.wd; SS('ft-wkday', { d: new Date().toDateString(), w: wkDay }); renderWorkout(); } });
 $('energy').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { short = b.dataset.e === 'short'; SS('ft-short', short); renderWorkout(); } });
 $('wkList').addEventListener('click', e => {
   const b = e.target.closest('.ck'); if (!b) return;
