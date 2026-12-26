@@ -654,13 +654,22 @@ $('wkList').addEventListener('change', e => {
   persist(); toast('انحفظ التعديل');
 });
 let tId = null;
-function startTimer(sec) {
-  clearInterval(tId); let left = sec; const t = $('timer');
-  const upd = () => { $('tNum').textContent = Math.floor(left / 60) + ':' + pad(left % 60); };
-  t.classList.remove('done'); t.classList.add('go'); $('tLab').textContent = 'ارتاح، لا تستعجل'; upd();
-  tId = setInterval(() => { left--; upd(); if (left <= 0) { clearInterval(tId); t.classList.remove('go'); t.classList.add('done'); $('tLab').textContent = 'يلا الجولة الجاية 💪'; navigator.vibrate?.(300); } }, 1000);
+// المؤقت يعتمد على وقت النهاية المحفوظ، فيكمل صح حتى لو طلعت من الموقع أو انعاد تحميله
+function tick() {
+  const t = $('timer'), end = LS('ft-timer', 0), left = Math.max(0, Math.round((end - Date.now()) / 1000));
+  if (!end) return;
+  $('tNum').textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+  if (left <= 0) {
+    clearInterval(tId); tId = null; localStorage.removeItem('ft-timer');
+    t.classList.remove('go'); t.classList.add('done'); $('tLab').textContent = 'يلا الجولة الجاية 💪';
+    if (!document.hidden) navigator.vibrate?.(300);
+  } else { t.classList.remove('done'); t.classList.add('go'); $('tLab').textContent = 'ارتاح، لا تستعجل'; }
 }
-$('tStop').addEventListener('click', () => { clearInterval(tId); $('timer').classList.remove('go', 'done'); $('tNum').textContent = '0:00'; $('tLab').textContent = 'مؤقت الراحة يبدأ لما تشيك جولة'; });
+function runTimer() { clearInterval(tId); tick(); if (LS('ft-timer', 0)) tId = setInterval(tick, 500); }
+function startTimer(sec) { SS('ft-timer', Date.now() + sec * 1000); runTimer(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && LS('ft-timer', 0)) runTimer(); });
+if (LS('ft-timer', 0) > Date.now()) setTimeout(runTimer, 0); else localStorage.removeItem('ft-timer');
+$('tStop').addEventListener('click', () => { clearInterval(tId); localStorage.removeItem('ft-timer'); $('timer').classList.remove('go', 'done'); $('tNum').textContent = '0:00'; $('tLab').textContent = 'مؤقت الراحة يبدأ لما تشيك جولة'; });
 
 // ---------- المدرب ----------
 let chatLog = LS('ft-chat', []), chatBusy = false;
