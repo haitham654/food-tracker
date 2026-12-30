@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="عداد أكلي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 
@@ -125,6 +125,32 @@
         </form>
         <ul class="b-list" id="bList"></ul>
         <p class="mute sm">قِس الخصر عند السرة الصبح قبل الأكل، مرة بالأسبوع تكفي.</p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>📐 مقاسات الجسم</h2><span class="chip" id="mNavyD" hidden></span></div>
+        <div class="b-now"><div><b id="mNavy">—</b><span>% دهون (طريقة البحرية)</span></div></div>
+        <form class="m-form" id="mF">
+          <label><span>الرقبة</span><input type="number" data-m="neck" inputmode="decimal" step="0.5" min="20" max="70" placeholder="سم"></label>
+          <label><span>الخصر</span><input type="number" data-m="waist" inputmode="decimal" step="0.5" min="40" max="200" placeholder="سم"></label>
+          <label><span>الصدر</span><input type="number" data-m="chest" inputmode="decimal" step="0.5" min="50" max="200" placeholder="سم"></label>
+          <label><span>الأكتاف</span><input type="number" data-m="shoulders" inputmode="decimal" step="0.5" min="60" max="200" placeholder="سم"></label>
+          <label><span>الذراع</span><input type="number" data-m="arm" inputmode="decimal" step="0.5" min="15" max="70" placeholder="سم"></label>
+          <label><span>الفخذ</span><input type="number" data-m="thigh" inputmode="decimal" step="0.5" min="30" max="100" placeholder="سم"></label>
+          <label><span>الورك</span><input type="number" data-m="hip" inputmode="decimal" step="0.5" min="50" max="200" placeholder="سم"></label>
+          <button class="btn">حفظ</button>
+        </form>
+        <div class="m-tbl" id="mTbl"></div>
+        <details class="m-how"><summary>طريقة القياس</summary><ul>
+          <li><b>الرقبة:</b> تحت تفاحة آدم على طول، والشريط مايل شوي لقدام</li>
+          <li><b>الخصر:</b> عند السرة، بعد ما تطلع نفَسك عادي، وبدون ما تشفط بطنك</li>
+          <li><b>الصدر:</b> على مستوى الحلمة</li>
+          <li><b>الأكتاف:</b> أعرض نقطة حولها</li>
+          <li><b>الذراع:</b> مشدودة، أعرض نقطة</li>
+          <li><b>الفخذ:</b> أعرض نقطة</li>
+          <li><b>الورك:</b> أعرض نقطة</li>
+          <li>خذ كل قياس مرتين واكتب المتوسط، والشريط ملامس الجلد بدون ما يضغط.</li>
+        </ul></details>
+        <p class="mute sm">نسبة الدهون تنحسب من الرقبة والخصر وطولك 169 سم. تقديرية وممكن تفرق 3 إلى 4%، بس ممتازة لمتابعة النزول. القياس الكامل كل جمعة الصبح.</p>
       </div>
       <div class="card">
         <div class="card-h"><h2>آخر 30 يوم</h2></div>
@@ -250,6 +276,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=36"></script>
+<script type="module" src="app.js?v=37"></script>
 </body>
 </html>

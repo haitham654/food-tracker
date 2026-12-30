@@ -359,3 +359,6 @@ details.card .in{padding:0 16px 16px;font-size:14.5px}
 .rc summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;list-style:none}.rc summary::-webkit-details-marker{display:none}
 .rc-in{margin-top:8px;font-size:14px}.rc-in ul,.rc-in ol{margin:4px 0 10px;padding-inline-start:20px}.rc-in li{margin:2px 0}.rc-add{width:100%}
 .rc-cat{font-size:15px;margin:12px 2px 6px}.rc-cat:first-child{margin-top:0}
+.m-form{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.m-form label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}.m-form input{min-width:0;width:100%}.m-form .btn{grid-column:1/-1}
+.m-tbl table{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:14px}.m-tbl th,.m-tbl td{padding:6px 4px;border-top:1px solid var(--line);text-align:center}.m-tbl td:first-child,.m-tbl th:first-child{text-align:start;color:var(--mute)}.m-tbl .m-nv td{font-weight:700}
+.m-how{margin:6px 0}.m-how summary{cursor:pointer;font-weight:600;padding:6px 0}.m-how ul{margin:4px 0;padding-inline-start:18px;font-size:14px;line-height:1.7}

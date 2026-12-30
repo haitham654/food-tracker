@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import * as P from './plan.js?v=35';
-import { initI18n, setLang, lang, T } from './i18n.js?v=35';
+import { initI18n, setLang, lang, T } from './i18n.js?v=36';
 
 const $ = id => document.getElementById(id);
 initI18n();
@@ -257,6 +257,28 @@ async function saveBody(day, patch) {
   if (error) throw error;
   cache.body = body; persist();
 }
+const HEIGHT = 169, MKEYS = [['neck', 'الرقبة'], ['waist', 'الخصر'], ['chest', 'الصدر'], ['shoulders', 'الأكتاف'], ['arm', 'الذراع'], ['thigh', 'الفخذ'], ['hip', 'الورك']];
+const navy = (w, nk) => w > nk && nk > 0 ? Math.round((495 / (1.0324 - 0.19077 * Math.log10(w - nk) + 0.15456 * Math.log10(HEIGHT)) - 450) * 10) / 10 : null;
+function renderMeasure() {
+  const B = cache.body || {}, ds = Object.keys(B).sort().filter(d => MKEYS.some(([k]) => k !== 'waist' && B[d][k] != null));
+  const nv = d => B[d].navy ?? navy(B[d].waist, B[d].neck);
+  const nd = ds.filter(d => nv(d) != null), ln = nd.at(-1), ch = $('mNavyD');
+  $('mNavy').textContent = ln ? n1(nv(ln)) : '—';
+  if (nd.length > 1) { const df = nv(ln) - nv(nd.at(-2)); ch.hidden = false; ch.textContent = `${df > 0 ? '+' : ''}${n1(df)}%`; ch.className = 'chip ' + (df <= 0 ? 'down' : 'up'); } else ch.hidden = true;
+  const cols = ds.slice(-3);
+  $('mTbl').innerHTML = cols.length ? `<table><tr><th></th>${cols.map(d => `<th>${parse(d).getDate()} ${MONTHS[parse(d).getMonth()]}</th>`).join('')}</tr>` +
+    MKEYS.map(([k, l]) => `<tr><td>${l}</td>${cols.map(d => `<td>${B[d][k] != null ? n1(B[d][k]) : '—'}</td>`).join('')}</tr>`).join('') +
+    `<tr class="m-nv"><td>الدهون %</td>${cols.map(d => `<td>${nv(d) != null ? n1(nv(d)) : '—'}</td>`).join('')}</tr></table>` : '<p class="mute sm">ما فيه قياسات للحين، أول قياس كامل الجمعة الصبح.</p>';
+}
+$('mF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const patch = {}; $('mF').querySelectorAll('[data-m]').forEach(i => { const v = parseFloat(i.value); if (v > 0) patch[i.dataset.m] = v; });
+  if (!Object.keys(patch).length) return toast('اكتب قياس واحد على الأقل');
+  const cur = (cache.body || {})[today()] || {}, w = patch.waist ?? cur.waist, nk = patch.neck ?? cur.neck, f = navy(w, nk);
+  if (f != null) patch.navy = f;
+  try { await saveBody(today(), patch); $('mF').querySelectorAll('[data-m]').forEach(i => i.value = ''); renderBody(); renderMeasure(); toast('انحفظ ✓'); }
+  catch { toast('ما انحفظ، تأكد من النت'); }
+});
 $('bF').addEventListener('submit', async e => {
   e.preventDefault();
   const w = parseFloat($('bWIn').value), f = parseFloat($('bFIn').value);
@@ -276,7 +298,7 @@ function renderWeight() {
   else { chip.textContent = ''; chip.className = 'chip'; chip.hidden = true; }
   chip.hidden = !ref;
 
-  renderBody();
+  renderBody(); renderMeasure();
   // الرسم
   const pts = days.filter(d => d >= shift(today(), -30)), svg = $('wChart');
   if (pts.length < 2) svg.innerHTML = `<text x="160" y="85" text-anchor="middle">سجّل وزنك يومين أو أكثر عشان يطلع الرسم</text>`;
@@ -820,7 +842,7 @@ async function pullInbox() {
     const ck = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
     const box = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, ck, b64(ct))));
     // نسجّل العملية "منتهية" بس بعد ما تنحفظ فعلاً في قاعدة البيانات (مو بس في طابور الجهاز)
-    if (meta.body && JSON.stringify(meta.body) !== JSON.stringify(cache.body)) { cache.body = meta.body; persist(); if (tab === 'weight') renderBody(); }
+    if (meta.body && JSON.stringify(meta.body) !== JSON.stringify(cache.body)) { cache.body = meta.body; persist(); if (tab === 'weight') { renderBody(); renderMeasure(); } }
     const DONE = 'inbox_ok', CUT = '2026-12-15';
     const first = !Array.isArray(meta[DONE]);
     const done = new Set(meta[DONE] || []);
